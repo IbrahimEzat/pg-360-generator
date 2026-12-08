@@ -272,7 +272,9 @@ class Pg360_Migrator {
 				'x'          => 50.0,
 				'y'          => 50.0,
 				'all_frames' => (bool) self::bit_to_int( $ann['AnnotationView'] ?? 0 ),
-				'display'    => (bool) self::bit_to_int( $ann['AnnotationDisplay'] ?? 1 ),
+				// 2.x/3.x viewers never read AnnotationDisplay and the 3.x studio
+				// always saved 0, so every legacy hotspot was visible: keep it so.
+				'display'    => true,
 			);
 
 			if ( $is_v2 ) {

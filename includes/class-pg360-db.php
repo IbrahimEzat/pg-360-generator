@@ -103,19 +103,21 @@ class Pg360_DB {
 	}
 
 	/**
-	 * Fetch a single option with fallback to default_options().
+	 * Read a global setting by its 3.x option name.
 	 *
-	 * @param string $key Option name.
+	 * Settings live in the single `pg360_settings` option since 4.0
+	 * (see Pg360_Settings); this keeps the old names working.
+	 *
+	 * @param string $key Option name, e.g. `pg360_watermark`.
 	 * @return mixed
 	 */
 	public static function get_option( $key ) {
-		$defaults = self::default_options();
-		$default  = array_key_exists( $key, $defaults ) ? $defaults[ $key ] : '';
-		$val      = get_option( $key, $default );
-		if ( '' === $val && is_numeric( $default ) ) {
-			return $default;
+		$value = Pg360_Settings::get_legacy( $key );
+		if ( null !== $value ) {
+			return $value;
 		}
-		return $val;
+		$defaults = self::default_options();
+		return get_option( $key, array_key_exists( $key, $defaults ) ? $defaults[ $key ] : '' );
 	}
 
 	/**
@@ -439,6 +441,47 @@ class Pg360_DB {
 			}
 		}
 
+		$config = self::sanitize_config( $raw, $config );
+		update_post_meta( $project_id, self::META_CONFIG, $config );
+
+		if ( $has( 'hotspots' ) && is_array( $raw['hotspots'] ) ) {
+			update_post_meta( $project_id, self::META_HOTSPOTS, self::sanitize_hotspots( $raw['hotspots'] ) );
+		}
+
+		if ( $has( 'frames' ) && is_array( $raw['frames'] ) ) {
+			$synced = self::sync_project_frames( $project_id, $raw['frames'] );
+			if ( is_wp_error( $synced ) ) {
+				return $synced;
+			}
+		} elseif ( $has( 'attachment_ids' ) && is_array( $raw['attachment_ids'] ) ) {
+			$frames = array();
+			foreach ( $raw['attachment_ids'] as $att_id ) {
+				$frames[] = array( 'attachment_id' => $att_id );
+			}
+			$synced = self::sync_project_frames( $project_id, $frames );
+			if ( is_wp_error( $synced ) ) {
+				return $synced;
+			}
+		}
+
+		self::clear_cache();
+		return true;
+	}
+
+	/**
+	 * Apply the viewer settings present in $raw to $config.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param array<string, mixed> $raw    Input (3.x project keys).
+	 * @param array<string, mixed> $config Current config.
+	 * @return array<string, mixed>
+	 */
+	public static function sanitize_config( $raw, $config ) {
+		$has = static function ( $key ) use ( $raw ) {
+			return array_key_exists( $key, $raw );
+		};
+
 		if ( $has( 'NoOfLayer' ) ) {
 			$config['NoOfLayer'] = self::clamp_int( $raw['NoOfLayer'], 1, 20 );
 		}
@@ -498,26 +541,76 @@ class Pg360_DB {
 			}
 		}
 
-		update_post_meta( $project_id, self::META_CONFIG, $config );
+		return $config;
+	}
 
-		if ( $has( 'frames' ) && is_array( $raw['frames'] ) ) {
-			$synced = self::sync_project_frames( $project_id, $raw['frames'] );
-			if ( is_wp_error( $synced ) ) {
-				return $synced;
-			}
-		} elseif ( $has( 'attachment_ids' ) && is_array( $raw['attachment_ids'] ) ) {
-			$frames = array();
-			foreach ( $raw['attachment_ids'] as $att_id ) {
-				$frames[] = array( 'attachment_id' => $att_id );
-			}
-			$synced = self::sync_project_frames( $project_id, $frames );
-			if ( is_wp_error( $synced ) ) {
-				return $synced;
+	/**
+	 * Validate a list of hotspots (3.x keys) for storage.
+	 *
+	 * Hotspots keep their ID when they have one; new ones get the next free ID.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param array<int, mixed> $items Hotspots.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function sanitize_hotspots( $items ) {
+		$used = array();
+		$out  = array();
+		foreach ( (array) $items as $raw ) {
+			if ( is_array( $raw ) ) {
+				$id = absint( $raw['AnnotationID'] ?? 0 );
+				if ( $id > 0 && ! isset( $used[ $id ] ) ) {
+					$used[ $id ] = true;
+				}
 			}
 		}
+		$next = $used ? max( array_keys( $used ) ) + 1 : 1;
+		$seen = array();
+		foreach ( (array) $items as $raw ) {
+			if ( ! is_array( $raw ) ) {
+				continue;
+			}
+			$id = absint( $raw['AnnotationID'] ?? 0 );
+			if ( 0 === $id || isset( $seen[ $id ] ) ) {
+				$id = $next++;
+			}
+			$seen[ $id ] = true;
+			$out[]       = self::sanitize_hotspot( $raw, $id );
+		}
+		return $out;
+	}
 
-		self::clear_cache();
-		return true;
+	/**
+	 * Validate one hotspot (3.x keys) into the stored shape.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param array<string, mixed> $raw Hotspot.
+	 * @param int                  $id  Hotspot ID.
+	 * @return array<string, mixed>
+	 */
+	public static function sanitize_hotspot( $raw, $id ) {
+		$allowed_icons = array( 'pin', 'info', 'tag', 'star', 'cart', 'plus' );
+		$icon          = isset( $raw['AnnotationIcon'] ) ? sanitize_key( (string) $raw['AnnotationIcon'] ) : 'pin';
+		$url           = isset( $raw['AnnotationUrl'] ) ? trim( (string) $raw['AnnotationUrl'] ) : '';
+		$frame         = absint( $raw['FrameIndex'] ?? 0 );
+		$frame_end     = isset( $raw['FrameEnd'] ) && '' !== $raw['FrameEnd'] ? absint( $raw['FrameEnd'] ) : null;
+
+		return array(
+			'id'         => (int) $id,
+			'title'      => mb_substr( sanitize_text_field( (string) ( $raw['AnnotationTitle'] ?? '' ) ), 0, 120 ),
+			'text'       => mb_substr( sanitize_textarea_field( (string) ( $raw['AnnotationText'] ?? '' ) ), 0, 1000 ),
+			'icon'       => in_array( $icon, $allowed_icons, true ) ? $icon : 'pin',
+			'url'        => ( '' === $url || '#' === $url ) ? '' : esc_url_raw( $url, array( 'http', 'https' ) ),
+			'frame'      => $frame,
+			'frame_end'  => ( null !== $frame_end && $frame_end > $frame ) ? $frame_end : null,
+			'row'        => absint( $raw['RowIndex'] ?? 0 ),
+			'x'          => round( max( 0, min( 100, (float) ( $raw['PosX'] ?? 50 ) ) ), 2 ),
+			'y'          => round( max( 0, min( 100, (float) ( $raw['PosY'] ?? 50 ) ) ), 2 ),
+			'all_frames' => ! empty( $raw['AnnotationView'] ),
+			'display'    => ! array_key_exists( 'AnnotationDisplay', $raw ) || ! empty( $raw['AnnotationDisplay'] ),
+		);
 	}
 
 	/**
@@ -532,11 +625,30 @@ class Pg360_DB {
 	 * @return true|WP_Error
 	 */
 	public static function sync_project_frames( $project_id, $frames ) {
-		$project_id = absint( $project_id );
-		$existing   = array();
-		foreach ( (array) get_post_meta( $project_id, self::META_FRAMES, true ) as $frame ) {
-			if ( is_array( $frame ) && ! empty( $frame['key'] ) ) {
-				$existing[ (string) $frame['key'] ] = $frame;
+		$next = self::resolve_frames( $project_id, $frames );
+		if ( empty( $next ) ) {
+			return new WP_Error( 'pg360_no_images', __( 'A 360° project needs at least one frame.', 'pg-360-generator' ) );
+		}
+		update_post_meta( absint( $project_id ), self::META_FRAMES, $next );
+		return true;
+	}
+
+	/**
+	 * Turn frame descriptors into stored frames without saving them.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param int               $project_id Project ID (0 for a new project).
+	 * @param array<int, mixed> $frames     Ordered frame descriptors.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function resolve_frames( $project_id, $frames ) {
+		$existing = array();
+		if ( $project_id > 0 ) {
+			foreach ( (array) get_post_meta( absint( $project_id ), self::META_FRAMES, true ) as $frame ) {
+				if ( is_array( $frame ) && ! empty( $frame['key'] ) ) {
+					$existing[ (string) $frame['key'] ] = $frame;
+				}
 			}
 		}
 
@@ -559,13 +671,78 @@ class Pg360_DB {
 				);
 			}
 		}
+		return $next;
+	}
 
-		if ( empty( $next ) ) {
-			return new WP_Error( 'pg360_no_images', __( 'A 360° project needs at least one frame.', 'pg-360-generator' ) );
+	/**
+	 * Build a project array from unsaved editor data, for the live preview.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param array<string, mixed> $raw        Draft (3.x keys, `frames`, `hotspots`).
+	 * @param int                  $project_id Project being edited, or 0.
+	 * @return array<string, mixed>|null Null when there are no usable frames.
+	 */
+	public static function preview_project( $raw, $project_id = 0 ) {
+		$project_id = self::is_project( $project_id ) ? absint( $project_id ) : 0;
+		$base       = $project_id ? (array) get_post_meta( $project_id, self::META_CONFIG, true ) : array();
+		$config     = self::sanitize_config( $raw, array_merge( self::default_config(), $base ) );
+		$frames     = self::resolve_frames( $project_id, isset( $raw['frames'] ) ? (array) $raw['frames'] : array() );
+		$hotspots   = self::sanitize_hotspots( isset( $raw['hotspots'] ) ? (array) $raw['hotspots'] : array() );
+		if ( empty( $frames ) ) {
+			return null;
 		}
 
-		update_post_meta( $project_id, self::META_FRAMES, $next );
-		return true;
+		$post    = new WP_Post(
+			(object) array(
+				'ID'          => $project_id,
+				'post_title'  => self::sanitize_title( $raw['ProjectName'] ?? '' ),
+				'post_author' => get_current_user_id(),
+				'post_date'   => current_time( 'mysql' ),
+			)
+		);
+		$project = self::build_project( $post, compact( 'config', 'frames', 'hotspots' ) );
+		return $project['images'] ? $project : null;
+	}
+
+	/**
+	 * Copy a project (same media, settings and hotspots).
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param int $project_id Project to copy.
+	 * @return int|WP_Error New project ID.
+	 */
+	public static function duplicate_project( $project_id ) {
+		$source = self::get_project( $project_id );
+		if ( ! $source ) {
+			return new WP_Error( 'pg360_not_found', __( 'Project not found.', 'pg-360-generator' ) );
+		}
+		$post_id = wp_insert_post(
+			array(
+				'post_type'   => Pg360_Post_Type::POST_TYPE,
+				'post_status' => 'publish',
+				/* translators: %s: project title. */
+				'post_title'  => self::sanitize_title( sprintf( __( '%s (copy)', 'pg-360-generator' ), $source['ProjectName'] ) ),
+				'post_author' => get_current_user_id(),
+			),
+			true
+		);
+		if ( is_wp_error( $post_id ) ) {
+			return new WP_Error( 'pg360_db_insert_failed', __( 'Could not create 360° project.', 'pg-360-generator' ) );
+		}
+		$frames = array();
+		foreach ( (array) get_post_meta( $source['ID'], self::META_FRAMES, true ) as $frame ) {
+			if ( is_array( $frame ) ) {
+				$frame['key'] = wp_generate_uuid4();
+				$frames[]     = $frame;
+			}
+		}
+		update_post_meta( $post_id, self::META_FRAMES, $frames );
+		update_post_meta( $post_id, self::META_CONFIG, (array) get_post_meta( $source['ID'], self::META_CONFIG, true ) );
+		update_post_meta( $post_id, self::META_HOTSPOTS, (array) get_post_meta( $source['ID'], self::META_HOTSPOTS, true ) );
+		self::clear_cache();
+		return (int) $post_id;
 	}
 
 	/**
@@ -609,29 +786,13 @@ class Pg360_DB {
 			return new WP_Error( 'pg360_not_found', __( 'Project not found.', 'pg-360-generator' ) );
 		}
 
-		$allowed_icons = array( 'pin', 'info', 'tag', 'star', 'cart', 'plus' );
-		$icon          = isset( $raw['AnnotationIcon'] ) ? sanitize_key( $raw['AnnotationIcon'] ) : 'pin';
-		$url           = isset( $raw['AnnotationUrl'] ) ? trim( (string) $raw['AnnotationUrl'] ) : '';
-
 		$hotspots = (array) get_post_meta( $project_id, self::META_HOTSPOTS, true );
 		$next_id  = 1;
 		foreach ( $hotspots as $hotspot ) {
 			$next_id = max( $next_id, (int) ( $hotspot['id'] ?? 0 ) + 1 );
 		}
 
-		$hotspots[] = array(
-			'id'         => $next_id,
-			'title'      => mb_substr( sanitize_text_field( (string) ( $raw['AnnotationTitle'] ?? '' ) ), 0, 120 ),
-			'text'       => sanitize_textarea_field( (string) ( $raw['AnnotationText'] ?? '' ) ),
-			'icon'       => in_array( $icon, $allowed_icons, true ) ? $icon : 'pin',
-			'url'        => ( '' === $url || '#' === $url ) ? '' : esc_url_raw( $url ),
-			'frame'      => absint( $raw['FrameIndex'] ?? 0 ),
-			'row'        => absint( $raw['RowIndex'] ?? 0 ),
-			'x'          => round( max( 0, min( 100, (float) ( $raw['PosX'] ?? 50 ) ) ), 2 ),
-			'y'          => round( max( 0, min( 100, (float) ( $raw['PosY'] ?? 50 ) ) ), 2 ),
-			'all_frames' => ! empty( $raw['AnnotationView'] ),
-			'display'    => ! array_key_exists( 'AnnotationDisplay', (array) $raw ) || ! empty( $raw['AnnotationDisplay'] ),
-		);
+		$hotspots[] = self::sanitize_hotspot( (array) $raw, $next_id );
 
 		update_post_meta( $project_id, self::META_HOTSPOTS, array_values( $hotspots ) );
 		return $next_id;
@@ -676,15 +837,18 @@ class Pg360_DB {
 	/**
 	 * Build the 3.x-shaped project array from a post.
 	 *
-	 * @param WP_Post $post Project post.
+	 * @param WP_Post              $post  Project post.
+	 * @param array<string, mixed> $draft Optional unsaved `config`, `frames`, `hotspots` (preview).
 	 * @return array<string, mixed>
 	 */
-	private static function build_project( $post ) {
-		$config = array_merge( self::default_config(), (array) get_post_meta( $post->ID, self::META_CONFIG, true ) );
+	private static function build_project( $post, $draft = array() ) {
+		$config = array_merge( self::default_config(), $draft['config'] ?? (array) get_post_meta( $post->ID, self::META_CONFIG, true ) );
+		$frames = $draft['frames'] ?? (array) get_post_meta( $post->ID, self::META_FRAMES, true );
+		$spots  = $draft['hotspots'] ?? (array) get_post_meta( $post->ID, self::META_HOTSPOTS, true );
 
 		$images = array();
 		$sort   = 0;
-		foreach ( (array) get_post_meta( $post->ID, self::META_FRAMES, true ) as $frame ) {
+		foreach ( $frames as $frame ) {
 			$image = self::build_image( $post->ID, $frame, $sort );
 			if ( $image ) {
 				$images[] = $image;
@@ -693,7 +857,7 @@ class Pg360_DB {
 		}
 
 		$annotations = array();
-		foreach ( (array) get_post_meta( $post->ID, self::META_HOTSPOTS, true ) as $hotspot ) {
+		foreach ( $spots as $hotspot ) {
 			if ( is_array( $hotspot ) ) {
 				$annotations[] = array(
 					'AnnotationID'      => (int) ( $hotspot['id'] ?? 0 ),
@@ -703,6 +867,7 @@ class Pg360_DB {
 					'AnnotationIcon'    => (string) ( $hotspot['icon'] ?? 'pin' ),
 					'AnnotationUrl'     => (string) ( $hotspot['url'] ?? '' ),
 					'FrameIndex'        => (int) ( $hotspot['frame'] ?? 0 ),
+					'FrameEnd'          => isset( $hotspot['frame_end'] ) ? (int) $hotspot['frame_end'] : null,
 					'RowIndex'          => (int) ( $hotspot['row'] ?? 0 ),
 					'PosX'              => (float) ( $hotspot['x'] ?? 50 ),
 					'PosY'              => (float) ( $hotspot['y'] ?? 50 ),
@@ -751,6 +916,8 @@ class Pg360_DB {
 			'EnableZoom'        => (int) (bool) $config['EnableZoom'],
 			'EnableWatermark'   => (int) (bool) $config['EnableWatermark'],
 			'WatermarkText'     => (string) $config['WatermarkText'],
+			'Thumbnail'         => $images ? $images[0]['Thumb'] : '',
+			'Modified'          => (string) $post->post_modified,
 			'images'            => $images,
 			'annotations'       => $annotations,
 		);
@@ -773,6 +940,7 @@ class Pg360_DB {
 		$width  = absint( $frame['width'] ?? 0 );
 		$height = absint( $frame['height'] ?? 0 );
 
+		$thumb = '';
 		if ( $att_id > 0 ) {
 			$att_url = wp_get_attachment_url( $att_id );
 			if ( $att_url ) {
@@ -781,6 +949,13 @@ class Pg360_DB {
 				if ( is_array( $meta ) ) {
 					$width  = absint( $meta['width'] ?? $width );
 					$height = absint( $meta['height'] ?? $height );
+					// Built from metadata: cheaper than image_downsize() for every frame.
+					foreach ( array( 'medium', 'thumbnail' ) as $size ) {
+						if ( ! empty( $meta['sizes'][ $size ]['file'] ) ) {
+							$thumb = trailingslashit( dirname( $url ) ) . rawurlencode( (string) $meta['sizes'][ $size ]['file'] );
+							break;
+						}
+					}
 				}
 			}
 		}
@@ -797,6 +972,8 @@ class Pg360_DB {
 			'Width'        => $width,
 			'Height'       => $height,
 			'SortOrder'    => (int) $sort,
+			'Thumb'        => esc_url_raw( '' !== $thumb ? $thumb : $url ),
+			'Filename'     => rawurldecode( wp_basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ) ),
 		);
 	}
 

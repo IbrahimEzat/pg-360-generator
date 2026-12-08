@@ -53,6 +53,7 @@ class Pg360 {
 	private function pg360_load_dependencies() {
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-loader.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-activator.php';
+		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-settings.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-post-type.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-db.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-migrator.php';
@@ -71,6 +72,7 @@ class Pg360 {
 	private function pg360_define_core_hooks() {
 		$this->pg360_loader->add_action( 'plugins_loaded', 'Pg360_Activator', 'maybe_upgrade' );
 		$this->pg360_loader->add_action( 'init', 'Pg360_Post_Type', 'register', 5 );
+		$this->pg360_loader->add_action( 'init', 'Pg360_Settings', 'register', 5 );
 		// Migrate 2.x/3.x data in time-boxed batches, after the post type exists.
 		$this->pg360_loader->add_action( 'init', 'Pg360_Migrator', 'maybe_run', 6 );
 
@@ -108,7 +110,7 @@ class Pg360 {
 		$this->pg360_loader->add_action( 'admin_enqueue_scripts', $pg360_admin, 'pg360_enqueue_styles' );
 		$this->pg360_loader->add_action( 'admin_enqueue_scripts', $pg360_admin, 'pg360_enqueue_scripts' );
 		$this->pg360_loader->add_action( 'admin_menu', $pg360_admin, 'pg360_menu' );
-		$this->pg360_loader->add_action( 'admin_init', $pg360_admin, 'pg360_main_setting' );
+		$this->pg360_loader->add_filter( 'admin_body_class', $pg360_admin, 'admin_body_class' );
 	}
 
 	/**

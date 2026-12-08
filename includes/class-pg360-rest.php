@@ -63,6 +63,30 @@ class Pg360_REST {
 
 		register_rest_route(
 			self::NAMESPACE,
+			'/projects/(?P<id>\d+)/duplicate',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'duplicate_project' ),
+					'permission_callback' => array( $this, 'can_manage_projects' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/preview',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'preview' ),
+					'permission_callback' => array( $this, 'can_manage_projects' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
 			'/projects/(?P<id>\d+)/annotations',
 			array(
 				array(
@@ -171,6 +195,20 @@ class Pg360_REST {
 	}
 
 	/**
+	 * Add what the current user may do with a project (for the admin app).
+	 *
+	 * @param array<string, mixed>|null $project Project.
+	 * @return array<string, mixed>|null
+	 */
+	public function with_permissions( $project ) {
+		if ( is_array( $project ) ) {
+			$project['CanEdit']   = self::user_can_edit_project( (int) $project['ID'] );
+			$project['CanDelete'] = $project['CanEdit'] && current_user_can( 'delete_post', (int) $project['ID'] );
+		}
+		return $project;
+	}
+
+	/**
 	 * Standard 403 error.
 	 *
 	 * @return WP_Error
@@ -201,7 +239,7 @@ class Pg360_REST {
 	 * List all 360 projects.
 	 */
 	public function get_projects() {
-		return rest_ensure_response( Pg360_DB::get_all_projects() );
+		return rest_ensure_response( array_map( array( $this, 'with_permissions' ), Pg360_DB::get_all_projects() ) );
 	}
 
 	/**
@@ -214,7 +252,7 @@ class Pg360_REST {
 		if ( ! $project ) {
 			return new WP_Error( 'pg360_not_found', __( 'Project not found.', 'pg-360-generator' ), array( 'status' => 404 ) );
 		}
-		return rest_ensure_response( $project );
+		return rest_ensure_response( $this->with_permissions( $project ) );
 	}
 
 	/**
@@ -228,13 +266,25 @@ class Pg360_REST {
 		$attachment_ids = isset( $params['attachment_ids'] ) ? (array) $params['attachment_ids'] : array();
 		$overrides      = isset( $params['settings'] ) && is_array( $params['settings'] ) ? $params['settings'] : array();
 
+		// The v4 editor sends the same payload as an update: `frames` plus settings and hotspots.
+		if ( empty( $attachment_ids ) && isset( $params['frames'] ) && is_array( $params['frames'] ) ) {
+			$attachment_ids = array_filter( array_map( 'absint', wp_list_pluck( array_filter( $params['frames'], 'is_array' ), 'attachment_id' ) ) );
+		}
+
 		$result = Pg360_DB::create_project( $name, $attachment_ids, $overrides );
 		if ( is_wp_error( $result ) ) {
 			$result->add_data( array( 'status' => 400 ) );
 			return $result;
 		}
 
-		return rest_ensure_response( Pg360_DB::get_project( $result ) );
+		$rest = array_diff_key( (array) $params, array_flip( array( 'ProjectName', 'attachment_ids', 'frames', 'settings' ) ) );
+		if ( $rest ) {
+			Pg360_DB::update_project( $result, $rest );
+		}
+
+		$response = rest_ensure_response( $this->with_permissions( Pg360_DB::get_project( $result ) ) );
+		$response->set_status( 201 );
+		return $response;
 	}
 
 	/**
@@ -252,7 +302,7 @@ class Pg360_REST {
 			return $result;
 		}
 
-		return rest_ensure_response( Pg360_DB::get_project( $id ) );
+		return rest_ensure_response( $this->with_permissions( Pg360_DB::get_project( $id ) ) );
 	}
 
 	/**
@@ -277,6 +327,54 @@ class Pg360_REST {
 	}
 
 	/**
+	 * Duplicate a project.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function duplicate_project( WP_REST_Request $request ) {
+		if ( ! Pg360_DB::get_project( (int) $request['id'] ) ) {
+			return new WP_Error( 'pg360_not_found', __( 'Project not found.', 'pg-360-generator' ), array( 'status' => 404 ) );
+		}
+		$result = Pg360_DB::duplicate_project( (int) $request['id'] );
+		if ( is_wp_error( $result ) ) {
+			$result->add_data( array( 'status' => 400 ) );
+			return $result;
+		}
+		$response = rest_ensure_response( $this->with_permissions( Pg360_DB::get_project( $result ) ) );
+		$response->set_status( 201 );
+		return $response;
+	}
+
+	/**
+	 * Render viewer markup for unsaved editor data or settings.
+	 *
+	 * Body: `project_id` (optional), and either draft project fields with
+	 * `frames` and `hotspots`, or nothing to show the saved project. Users who
+	 * can manage options may pass `settings` to preview global settings.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function preview( WP_REST_Request $request ) {
+		$params     = (array) $request->get_json_params();
+		$project_id = absint( $params['project_id'] ?? 0 );
+
+		if ( ! empty( $params['settings'] ) && is_array( $params['settings'] ) && current_user_can( 'manage_options' ) ) {
+			Pg360_Settings::override( $params['settings'] );
+		}
+
+		if ( isset( $params['frames'] ) ) {
+			$project = Pg360_DB::preview_project( $params, $project_id );
+		} else {
+			$project = $project_id ? Pg360_DB::get_project( $project_id ) : null;
+		}
+
+		$html = $project ? Pg360_Renderer::render( $project, array( 'is_preview' => true ) ) : '';
+		Pg360_Settings::clear_overrides();
+
+		return rest_ensure_response( array( 'html' => $html ) );
+	}
+
+	/**
 	 * Add a hotspot annotation.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -291,7 +389,7 @@ class Pg360_REST {
 			return $ann_id;
 		}
 
-		return rest_ensure_response( Pg360_DB::get_project( $project_id ) );
+		return rest_ensure_response( $this->with_permissions( Pg360_DB::get_project( $project_id ) ) );
 	}
 
 	/**
@@ -302,7 +400,7 @@ class Pg360_REST {
 	public function delete_all_annotations( WP_REST_Request $request ) {
 		$project_id = (int) $request['id'];
 		Pg360_DB::delete_all_annotations( $project_id );
-		return rest_ensure_response( Pg360_DB::get_project( $project_id ) );
+		return rest_ensure_response( $this->with_permissions( Pg360_DB::get_project( $project_id ) ) );
 	}
 
 	/**
@@ -316,7 +414,7 @@ class Pg360_REST {
 		if ( ! Pg360_DB::delete_annotation( $project_id, $ann_id ) ) {
 			return new WP_Error( 'pg360_not_found', __( 'Hotspot not found.', 'pg-360-generator' ), array( 'status' => 404 ) );
 		}
-		return rest_ensure_response( Pg360_DB::get_project( $project_id ) );
+		return rest_ensure_response( $this->with_permissions( Pg360_DB::get_project( $project_id ) ) );
 	}
 
 	/**
@@ -372,9 +470,12 @@ class Pg360_REST {
 	 * Reset all global options to defaults.
 	 */
 	public function restore_settings() {
-		foreach ( Pg360_DB::default_options() as $key => $val ) {
-			update_option( $key, $val );
-		}
-		return rest_ensure_response( array( 'restored' => true ) );
+		Pg360_Settings::reset();
+		return rest_ensure_response(
+			array(
+				'restored' => true,
+				'settings' => Pg360_Settings::all(),
+			)
+		);
 	}
 }

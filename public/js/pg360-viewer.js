@@ -1216,6 +1216,7 @@
 				if (Number(ann.AnnotationDisplay) === 0) return;
 				const pin = document.createElement('div');
 				pin.className = 'pg360-hotspot';
+				if (ann.AnnotationID) pin.setAttribute('data-hotspot-id', String(ann.AnnotationID));
 				pin.style.setProperty('--pg360-ann-icon', styles.iconColor || '#ff4500');
 				pin.style.setProperty('--pg360-ann-bg', styles.bgColor || '#0f172a');
 				pin.style.setProperty('--pg360-ann-title-color', styles.titleColor || '#ffffff');
@@ -1282,6 +1283,7 @@
 					x: parseFloat(ann.PosX) || 0,
 					y: parseFloat(ann.PosY) || 0,
 					frame: parseInt(ann.FrameIndex, 10) || 0,
+					frameEnd: ann.FrameEnd === null || ann.FrameEnd === undefined ? null : parseInt(ann.FrameEnd, 10),
 					row: parseInt(ann.RowIndex, 10) || 0,
 					all: !!Number(ann.AnnotationView),
 				});
@@ -1304,7 +1306,9 @@
 
 		updateHotspotVisibility() {
 			this.hotspots.forEach((h) => {
-				h.onFrame = !this.isSpin() || h.all || (h.frame === this.frame && h.row === this.row);
+				const last = h.frameEnd === null || isNaN(h.frameEnd) ? h.frame : h.frameEnd;
+				h.onFrame =
+					!this.isSpin() || h.all || (h.row === this.row && this.frame >= h.frame && this.frame <= last);
 				if (!h.onFrame) h.el.classList.remove('is-open');
 			});
 			this.layoutHotspots();

@@ -44,21 +44,33 @@ jobs:
       - name: PHPStan
         run: composer analyse
 
-  js-syntax:
-    name: JavaScript syntax
+  js:
+    name: JavaScript lint & build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: for f in $(git ls-files '*.js'); do node --check "$f"; done
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint:js
+      - name: Build
+        run: npm run build
+      - name: Plain script syntax
+        run: for f in $(git ls-files 'public/*.js' 'blocks/*.js' 'admin/*.js'); do node --check "$f"; done
 
   plugin-check:
     name: Plugin Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci && npm run build
       - uses: wordpress/plugin-check-action@v1
         with:
-          exclude-directories: 'docs,tests,.wordpress-org'
+          exclude-directories: 'docs,tests,.wordpress-org,src,node_modules'

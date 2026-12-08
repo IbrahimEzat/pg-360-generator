@@ -27,8 +27,8 @@ $pg360_report    = $pg360_migration['report'] ?? array();
 		<div class="pg360-card">
 			<h2><?php esc_html_e( 'Quick Start Guide', 'pg-360-generator' ); ?></h2>
 			<ol class="pg360-help-list">
-				<li><strong><?php esc_html_e( 'Create a Project:', 'pg-360-generator' ); ?></strong> <?php esc_html_e( 'Go to 360° Generator → Add New 360°, drag and drop your image sequence (or choose from the Media Library), and use "Sort A→Z" to order frames.', 'pg-360-generator' ); ?></li>
-				<li><strong><?php esc_html_e( 'Customize & Add HotSpots:', 'pg-360-generator' ); ?></strong> <?php esc_html_e( 'In 360° Gallery, click Edit Options for speed, filters, watermarks, or sale badges, and click HotSpots to pin clickable markers on any frame.', 'pg-360-generator' ); ?></li>
+				<li><strong><?php esc_html_e( 'Create a Project:', 'pg-360-generator' ); ?></strong> <?php esc_html_e( 'Go to 360° Generator → Add New 360°, pick a starting point, then drop your images onto the editor (or choose them from the Media Library). Frames are sorted by file name; drag tiles to reorder them.', 'pg-360-generator' ); ?></li>
+				<li><strong><?php esc_html_e( 'Customize & Add Hotspots:', 'pg-360-generator' ); ?></strong> <?php esc_html_e( 'Open a project from All 360° Views. The live preview updates as you change speed, look, watermark, or sale badge. Click "Add hotspot", then click the preview to pin a marker; drag it to move it.', 'pg-360-generator' ); ?></li>
 				<li><strong><?php esc_html_e( 'Embed Anywhere:', 'pg-360-generator' ); ?></strong> <?php esc_html_e( 'Use the "360° Generator Viewer" Gutenberg block in the Block Editor, or paste a shortcode:', 'pg-360-generator' ); ?>
 					<div style="margin-top:8px;">
 						<code>[pg360 id="1"]</code> <?php esc_html_e( 'or', 'pg-360-generator' ); ?> <code>[pg360 id="1" width="80" autoplay="true"]</code><br />

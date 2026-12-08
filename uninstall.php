@@ -10,7 +10,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-if ( get_option( 'pg360_delete_data_on_uninstall', '0' ) === '1' ) {
+if ( '1' === (string) get_option( 'pg360_delete_data_on_uninstall', '0' ) ) {
 	global $wpdb;
 
 	$tables = array(

@@ -41,10 +41,14 @@ function sanitize_text_field( $s ) { return trim( strip_tags( (string) $s ) ); }
 function sanitize_textarea_field( $s ) { return (string) $s; }
 function sanitize_key( $s ) { return strtolower( (string) $s ); }
 function sanitize_title( $s ) { return strtolower( preg_replace( '/[^a-z0-9]+/i', '-', trim( (string) $s ) ) ); }
-function esc_url_raw( $u ) { return (string) $u; }
+function esc_url_raw( $u, $protocols = null ) { $scheme = strtolower( (string) parse_url( (string) $u, PHP_URL_SCHEME ) ); return ( $protocols && $scheme && ! in_array( $scheme, $protocols, true ) ) ? '' : (string) $u; }
 function current_time() { return '2026-12-08 00:00:00'; }
 function get_option( $k, $d = false ) { return $GLOBALS['options'][ $k ] ?? $d; }
 function update_option( $k, $v ) { $GLOBALS['options'][ $k ] = $v; return true; }
+function sanitize_hex_color( $c ) { return preg_match( '/^#([0-9a-f]{3}){1,2}$/i', (string) $c ) ? $c : null; }
+function add_action( ...$a ) {}
+function wp_basename( $p ) { return basename( (string) $p ); }
+function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function get_transient() { return false; } function set_transient() {} function delete_transient() {}
 function wp_generate_uuid4() { return 'k' . ( ++$GLOBALS['uuid'] ); }
 function wp_attachment_is_image( $id ) { return $id > 0 && $id < 900; }
@@ -125,7 +129,7 @@ class FakeDB {
 				1 => array( 'AnnotationID' => 1, 'Project360ID' => 12, 'AnnotationTitle' => 'Sole', 'PosX' => 50.0, 'PosY' => 50.0, 'XArray' => '', 'YArray' => '', 'FrameIndex' => 2, 'AnnotationView' => 0, 'AnnotationDisplay' => 1 ),
 				2 => array( 'AnnotationID' => 2, 'Project360ID' => 12, 'AnnotationTitle' => 'Old v2', 'PosX' => 50.0, 'PosY' => 50.0, 'XArray' => '10,20', 'YArray' => '5,6', 'FrameIndex' => 0 ),
 				3 => array( 'AnnotationID' => 3, 'Project360ID' => 12, 'AnnotationTitle' => 'Corner', 'PosX' => 0.0, 'PosY' => 12.5, 'XArray' => '', 'FrameIndex' => 0 ),
-				4 => array( 'AnnotationID' => 4, 'Project360ID' => 14, 'AnnotationTitle' => 'Pano pin', 'PosX' => 30.0, 'PosY' => 40.0, 'XArray' => '' ),
+				4 => array( 'AnnotationID' => 4, 'Project360ID' => 14, 'AnnotationTitle' => 'Pano pin', 'PosX' => 30.0, 'PosY' => 40.0, 'XArray' => '', 'AnnotationDisplay' => 0 ),
 			),
 		);
 	}
@@ -146,6 +150,7 @@ class FakeDB {
 }
 $GLOBALS['wpdb'] = new FakeDB();
 
+require $plugin . '/includes/class-pg360-settings.php';
 require $plugin . '/includes/class-pg360-db.php';
 require $plugin . '/includes/class-pg360-rest.php';
 require $plugin . '/includes/class-pg360-migrator.php';
@@ -155,6 +160,18 @@ $fails = 0;
 function check( $label, $cond ) { global $fails; echo ( $cond ? 'PASS ' : 'FAIL ' ) . $label . "\n"; if ( ! $cond ) $fails++; }
 
 // ---------- Migration ----------
+// ---------- Settings: 3.x options -> pg360_settings ----------
+$GLOBALS['options'] += array( 'pg360_watermark' => 'Old WM', 'pg360_preloader_color' => '#00aa55', 'pg360_rotation_speed' => '0', 'pg360_enable_zoom' => '0', 'pg360_ctl_btn_color' => 'not-a-color' );
+check( 'settings migrated from 3.x options', 'Old WM' === Pg360_Settings::get( 'watermarkText' ) && '#00aa55' === Pg360_Settings::get( 'accentColor' ) && 0 === Pg360_Settings::get( 'speed' ) && false === Pg360_Settings::get( 'zoom' ) );
+check( 'invalid legacy value falls back to default', '#1e293b' === Pg360_Settings::get( 'controlsColor' ) && is_array( get_option( 'pg360_settings' ) ) );
+check( 'legacy names still readable (bools as 1/0)', '0' === Pg360_DB::get_option( 'pg360_enable_zoom' ) && 'Old WM' === Pg360_DB::get_option( 'pg360_watermark' ) );
+$clean = Pg360_Settings::sanitize( array( 'width' => 500, 'loopType' => 'evil', 'watermarkOpacity' => '0.3', 'unknown' => 1, 'interactive' => 'off' ) );
+check( 'sanitize clamps, validates enums, drops unknown keys', 100 === $clean['width'] && 'loops' === $clean['loopType'] && 0.3 === $clean['watermarkOpacity'] && ! isset( $clean['unknown'] ) && false === $clean['interactive'] );
+Pg360_Settings::override( array( 'saleColor' => '#123456' ) );
+check( 'preview override applies until cleared', '#123456' === Pg360_Settings::get( 'saleColor' ) );
+Pg360_Settings::clear_overrides();
+check( 'override cleared', '#ef4444' === Pg360_Settings::get( 'saleColor' ) );
+
 Pg360_Migrator::schedule();
 check( 'schedule marks pending when legacy tables exist', 'pending' === get_option( 'pg360_migration' )['state'] );
 $state = Pg360_Migrator::run_batch();
@@ -183,6 +200,7 @@ check( 'v2 hotspot flagged for review', 1 === $r['hotspots_review'] && ! empty( 
 $pano = Pg360_DB::get_project( Pg360_DB::resolve_project_id( 14 ) );
 // 4:1 strip in a 16:9 viewport: viewport x=30% is 30 * (16/9) / 4 = 13.33% of the image.
 check( 'panorama hotspot converted to image %', 13.33 == $pano['annotations'][0]['PosX'] && 40.0 == $pano['annotations'][0]['PosY'] );
+check( '3.x hotspot saved with AnnotationDisplay=0 stays visible', 1 === $pano['annotations'][0]['AnnotationDisplay'] );
 check( 'panorama x wraps around the strip', array( 0.0, 100.0 ) === Pg360_Migrator::panorama_to_image( 225, 120, 4000, 1000 ) );
 
 // ---------- Viewer mode + responsive sources ----------
@@ -205,7 +223,26 @@ $GLOBALS['uid'] = 7; $GLOBALS['caps'] = array( 'upload_files' );
 $new = Pg360_DB::create_project( 'Red shoe – side', array( 11, 12, 950 ), array( 'Speed' => 55, 'NoOfLayer' => 1 ) );
 $np  = Pg360_DB::get_project( $new );
 check( 'create: free-text title, owner, non-images dropped', 'Red shoe – side' === $np['ProjectName'] && 7 === $np['AuthorID'] && 2 === count( $np['images'] ) );
-check( 'create: overrides applied, defaults for the rest', 55 === $np['Speed'] && 1 === $np['DisplayControlBtn'] );
+check( 'create: overrides applied, defaults for the rest', 55 === $np['Speed'] && 1 === $np['DisplayControlBtn'] && 0 === $np['EnableZoom'] );
+
+// ---------- v4 editor payloads ----------
+Pg360_DB::update_project( $new, array( 'hotspots' => array(
+	array( 'AnnotationID' => 5, 'AnnotationTitle' => 'Kept', 'PosX' => 10, 'PosY' => 20, 'FrameIndex' => 2, 'FrameEnd' => 6 ),
+	array( 'AnnotationID' => 5, 'AnnotationTitle' => 'Dupe id', 'AnnotationUrl' => 'javascript:alert(1)' ),
+	array( 'AnnotationTitle' => 'New', 'FrameIndex' => 4, 'FrameEnd' => 1 ),
+) ) );
+$hs = Pg360_DB::get_project( $new )['annotations'];
+check( 'hotspots replaced: ids kept / reassigned', array( 5, 6, 7 ) === array_column( $hs, 'AnnotationID' ) );
+check( 'frame range kept; inverted range dropped', 6 === $hs[0]['FrameEnd'] && null === $hs[2]['FrameEnd'] );
+check( 'unsafe hotspot URL removed', '' === $hs[1]['AnnotationUrl'] );
+$prev = Pg360_DB::preview_project( array( 'ProjectName' => 'Draft', 'saleText' => 'NEW', 'frames' => array( array( 'attachment_id' => 11 ) ), 'hotspots' => array() ), $new );
+check( 'preview builds an unsaved project', 'Draft' === $prev['ProjectName'] && 'NEW' === $prev['saleText'] && 1 === count( $prev['images'] ) && 'Red shoe – side' === Pg360_DB::get_project( $new )['ProjectName'] );
+check( 'preview without frames is null', null === Pg360_DB::preview_project( array( 'frames' => array() ) ) );
+$dup = Pg360_DB::duplicate_project( $new );
+$dp  = Pg360_DB::get_project( $dup );
+check( 'duplicate copies frames, settings, hotspots', 'Red shoe – side (copy)' === $dp['ProjectName'] && 2 === count( $dp['images'] ) && 3 === count( $dp['annotations'] ) && 55 === $dp['Speed'] );
+check( 'thumbnail and filename exposed', '' !== $dp['Thumbnail'] && 'img-11.jpg' === $dp['images'][0]['Filename'] );
+Pg360_DB::delete_project( $dup );
 
 Pg360_DB::update_project( $shoe_id, array( 'frames' => array( array( 'image_id' => $p['images'][2]['ImageID'] ), array( 'attachment_id' => 40 ), array( 'image_id' => 'bogus' ) ) ) );
 $p2 = Pg360_DB::get_project( $shoe_id );

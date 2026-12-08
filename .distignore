@@ -13,3 +13,8 @@ phpstan.neon.dist
 .wp-env.json
 tests
 vendor
+src
+package.json
+package-lock.json
+eslint.config.cjs
+.editorconfig

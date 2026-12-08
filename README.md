@@ -201,7 +201,7 @@ Version **4.0** is a ground-up rebuild. The full review and plan are in [`docs/R
 - [x] Translations through translate.wordpress.org (text domain `pg-360-generator`)
 - [x] Hotspots positioned on the product image, so they stay in place at any size
 - [x] New viewer engine: responsive image sizes, progressive and lazy loading, pinch zoom, keyboard and screen-reader support, true 360° panoramas
-- [ ] Redesigned admin: one project editor with a live preview, drag-to-place hotspots, undo
+- [x] Redesigned admin: one project editor with a live preview, drag-to-place hotspots, undo
 - [ ] Block with an interactive preview in the editor, and project creation inside the block
 - [ ] WooCommerce product gallery integration
 

@@ -141,6 +141,9 @@ The custom tables stay read-only for one major version and are dropped in v5.
 - **Theming:** CSS custom properties driven by `theme.json` presets, with automatic dark/light controls.
 
 ### Phase 3: Admin UX rebuild (React + `@wordpress/components`)
+
+> **Status (Dec 2026): done** on the `v4` branch. The projects list is a custom grid/table built from `@wordpress/components`, not `@wordpress/dataviews`, because DataViews is not a stable script handle on WordPress 6.7. The editor saves explicitly (Ctrl+S) with undo/redo and a leave-page guard instead of autosave. Sample frames for the first-run wizard are left for later. Settings are stored in one `pg360_settings` option (H8), and the admin ships JS translations (H7).
+
 - **Projects list:** use **`@wordpress/dataviews`**, the same grid/table/list views as the Site Editor. Thumbnails, search, filter by mode, bulk delete/duplicate, and pagination (P2, P3). Thumbnails come from a static poster, not a live viewer.
 - **Project editor (one screen, no modals):**
   - A large live preview on the left, with a sidebar on the right (block-inspector style) in panels: *Frames · Behavior · Look · Hotspots · E-commerce*.
@@ -187,8 +190,8 @@ The custom tables stay read-only for one major version and are dropped in v5.
 - [x] Viewer and HotSpots Studio position pins on the image box, not the viewer box (H2). The studio uses the live viewer's aspect ratio. Hidden hotspots are respected.
 - [x] Minimum WordPress 6.7 and PHP 8.1, with a runtime PHP guard.
 - [x] Tooling: Composer (WPCS 3, PHPCompatibilityWP, PHPStan level 5 with WordPress stubs), `wp-env`, CI (PHP 8.1–8.6 lint, data-layer smoke test, PHPCS, PHPStan, JS syntax, Plugin Check).
-- [ ] Single `pg360_settings` option with schema (H8).
-- [ ] JS translations via `@wordpress/scripts` builds (H7). This arrives with the Phase 3 React admin.
+- [x] Single `pg360_settings` option with schema (H8). The 3.x options are kept so a downgrade still works.
+- [x] JS translations via `@wordpress/scripts` builds (H7), shipped with the Phase 3 React admin.
 - [ ] PHPUnit integration tests on `wp-env` to replace the smoke test.
 - [ ] PSR-4 namespaced classes. Done as each part is rewritten in Phases 2–3 rather than as a rename-only pass.
 
