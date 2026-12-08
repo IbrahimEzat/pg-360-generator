@@ -4,14 +4,16 @@
 	const { registerBlockType } = wp.blocks;
 	const { createElement: el, Fragment, useEffect, useState } = wp.element;
 	const { InspectorControls, useBlockProps } = wp.blockEditor;
-	const { PanelBody, SelectControl, RangeControl, ToggleControl, Placeholder, Spinner } = wp.components;
+	const { PanelBody, SelectControl, RangeControl, Placeholder, Spinner } = wp.components;
 	const { __ } = wp.i18n;
 	const apiFetch = wp.apiFetch;
 
 	registerBlockType('pg360/viewer', {
 		edit: function (props) {
 			const { attributes, setAttributes } = props;
-			const { projectId, width, autoplay } = attributes;
+			const { projectId, width, autoplayMode, autoplay } = attributes;
+			// Blocks saved by 3.0.0 only stored `autoplay` when it was switched off.
+			const effectiveMode = autoplayMode && autoplayMode !== 'project' ? autoplayMode : autoplay === false ? 'off' : 'project';
 			const blockProps = useBlockProps();
 
 			const [projects, setProjects] = useState([]);
@@ -70,10 +72,15 @@
 							max: 100,
 							onChange: (val) => setAttributes({ width: val }),
 						}),
-						el(ToggleControl, {
+						el(SelectControl, {
 							label: __('Auto-Rotate on Load', 'pg360'),
-							checked: !!autoplay,
-							onChange: (val) => setAttributes({ autoplay: !!val }),
+							value: effectiveMode,
+							options: [
+								{ label: __('Use project setting', 'pg360'), value: 'project' },
+								{ label: __('Always on', 'pg360'), value: 'on' },
+								{ label: __('Off', 'pg360'), value: 'off' },
+							],
+							onChange: (val) => setAttributes({ autoplayMode: val, autoplay: undefined }),
 						})
 					)
 				),

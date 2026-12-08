@@ -43,6 +43,7 @@ $pg360_projects = Pg360_DB::get_all_projects();
 					: ( $project['NoOfLayer'] > 1 ? __( '3D Multi-Row', 'pg360' ) : __( '360° Spin', 'pg360' ) );
 				$modern_sc   = sprintf( '[pg360 id="%d"]', (int) $project['ID'] );
 				$legacy_sc   = sprintf( '[%s]', $project['ShortCode'] );
+				$can_edit    = Pg360_REST::user_can_edit_project( (int) $project['ID'] );
 				?>
 				<div class="pg360-card pg360-project-card" data-project-id="<?php echo esc_attr( $project['ID'] ); ?>">
 					<div class="pg360-card-top">
@@ -79,6 +80,11 @@ $pg360_projects = Pg360_DB::get_all_projects();
 						</div>
 					</div>
 
+					<?php if ( ! $can_edit ) : ?>
+					<div class="pg360-card-actions">
+						<span class="description"><?php esc_html_e( 'View only: this project belongs to another user.', 'pg360' ); ?></span>
+					</div>
+					<?php else : ?>
 					<div class="pg360-card-actions">
 						<button type="button" class="button button-primary pg360-btn-edit" data-project-id="<?php echo esc_attr( $project['ID'] ); ?>">
 							<span class="dashicons dashicons-edit"></span> <?php esc_html_e( 'Edit Options', 'pg360' ); ?>
@@ -93,6 +99,7 @@ $pg360_projects = Pg360_DB::get_all_projects();
 							<span class="dashicons dashicons-trash"></span>
 						</button>
 					</div>
+					<?php endif; ?>
 				</div>
 			<?php endforeach; ?>
 		</div>

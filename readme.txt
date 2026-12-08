@@ -2,8 +2,8 @@
 Contributors: ibrahimezzat
 Tags: 360 generator, 360 spin, 3d product view, panorama, hotspots
 Requires at least: 6.2
-Tested up to: 7.1.5
-Stable tag: 3.0.0
+Tested up to: 7.1
+Stable tag: 3.0.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -34,6 +34,13 @@ Create interactive 360° product spins, multi-row 3D views, and stitched panoram
 
 == Changelog ==
 
+= 3.0.1 =
+* Fix: Saving frame order in the Frames manager no longer switches off the project's settings (controls, interaction, zoom, hints, watermark).
+* Fix: Reordering frames no longer deletes frames from projects created with version 2.x.
+* Security: Authors can now only edit or delete 360° projects they created. Editors and Administrators can manage all projects. "Also delete images" only removes media the current user is allowed to delete.
+* Fix: The 360° Generator Viewer block now declares its script dependencies, so it loads reliably in the Block Editor.
+* Fix: The block's Auto-Rotate option now follows the project's own setting by default, with "Always on" and "Off" overrides.
+
 = 3.0.0 =
 * Full modernization for WordPress 6.2–7.1.5 and PHP 7.4–8.5.
 * Replaced legacy jQuery 1.9.1 + jQuery Reel 1.3.0 with a zero-dependency Vanilla ES6 360°/3D/Panorama engine with zoom, inertia, fullscreen, and conditional asset loading.
@@ -44,3 +51,8 @@ Create interactive 360° product spins, multi-row 3D views, and stitched panoram
 
 = 2.0.1 =
 * Update Help section and bug fixes.
+
+== Upgrade Notice ==
+
+= 3.0.1 =
+Important fixes: saving frame order no longer resets project settings or removes 2.x frames, and Authors can no longer edit or delete other users' 360° projects. Projects created before 3.0.1 can be managed by Editors and Administrators.

@@ -48,6 +48,7 @@ class Pg360_Activator {
 			ProjectName varchar(100) NOT NULL,
 			Clone tinyint(1) NOT NULL DEFAULT 0,
 			ShortCode varchar(120) NOT NULL,
+			AuthorID bigint(20) unsigned NOT NULL DEFAULT 0,
 			CreationTime datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			ProjectWidth smallint(5) unsigned NOT NULL DEFAULT 100,
 			ProjectHeight smallint(5) unsigned NOT NULL DEFAULT 100,
@@ -79,7 +80,8 @@ class Pg360_Activator {
 			WatermarkText varchar(120) NOT NULL DEFAULT '',
 			PRIMARY KEY  (ID),
 			UNIQUE KEY ProjectName (ProjectName),
-			KEY ShortCode (ShortCode)
+			KEY ShortCode (ShortCode),
+			KEY AuthorID (AuthorID)
 		) {$charset_collate};";
 
 		$sql_images = "CREATE TABLE {$images_table} (

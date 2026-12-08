@@ -48,12 +48,12 @@ class Pg360_REST {
 				array(
 					'methods'             => WP_REST_Server::EDITABLE,
 					'callback'            => array( $this, 'update_project' ),
-					'permission_callback' => array( $this, 'can_manage_projects' ),
+					'permission_callback' => array( $this, 'can_edit_project' ),
 				),
 				array(
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'delete_project' ),
-					'permission_callback' => array( $this, 'can_manage_projects' ),
+					'permission_callback' => array( $this, 'can_edit_project' ),
 				),
 			)
 		);
@@ -65,12 +65,12 @@ class Pg360_REST {
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'add_annotation' ),
-					'permission_callback' => array( $this, 'can_manage_projects' ),
+					'permission_callback' => array( $this, 'can_edit_project' ),
 				),
 				array(
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'delete_all_annotations' ),
-					'permission_callback' => array( $this, 'can_manage_projects' ),
+					'permission_callback' => array( $this, 'can_edit_project' ),
 				),
 			)
 		);
@@ -82,7 +82,7 @@ class Pg360_REST {
 				array(
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'delete_annotation' ),
-					'permission_callback' => array( $this, 'can_manage_projects' ),
+					'permission_callback' => array( $this, 'can_edit_annotation' ),
 				),
 			)
 		);
@@ -124,6 +124,75 @@ class Pg360_REST {
 	 */
 	public function can_manage_projects() {
 		return current_user_can( 'upload_files' );
+	}
+
+	/**
+	 * Whether the current user may modify a given project.
+	 *
+	 * Users who can edit others' posts (Editors, Administrators) may modify any
+	 * project. Other users with upload_files may only modify projects they created.
+	 * Projects created before 3.0.1 have no recorded owner and are editable only by
+	 * users who can edit others' posts.
+	 *
+	 * @since 3.0.1
+	 *
+	 * @param int $project_id Project ID.
+	 * @return bool
+	 */
+	public static function user_can_edit_project( $project_id ) {
+		if ( ! current_user_can( 'upload_files' ) ) {
+			return false;
+		}
+		if ( current_user_can( 'edit_others_posts' ) ) {
+			return true;
+		}
+		$author = Pg360_DB::get_project_author( $project_id );
+		return null !== $author && $author > 0 && get_current_user_id() === $author;
+	}
+
+	/**
+	 * Permission: modify the project in the route's {id}.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return true|WP_Error
+	 */
+	public function can_edit_project( WP_REST_Request $request ) {
+		$project_id = (int) $request['id'];
+		if ( null === Pg360_DB::get_project_author( $project_id ) ) {
+			return current_user_can( 'upload_files' )
+				? new WP_Error( 'pg360_not_found', __( 'Project not found.', 'pg360' ), array( 'status' => 404 ) )
+				: $this->forbidden();
+		}
+		return self::user_can_edit_project( $project_id ) ? true : $this->forbidden();
+	}
+
+	/**
+	 * Permission: modify the project that owns the annotation in the route's {id}.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return true|WP_Error
+	 */
+	public function can_edit_annotation( WP_REST_Request $request ) {
+		$project_id = Pg360_DB::get_annotation_project_id( (int) $request['id'] );
+		if ( 0 === $project_id ) {
+			return current_user_can( 'upload_files' )
+				? new WP_Error( 'pg360_not_found', __( 'Hotspot not found.', 'pg360' ), array( 'status' => 404 ) )
+				: $this->forbidden();
+		}
+		return self::user_can_edit_project( $project_id ) ? true : $this->forbidden();
+	}
+
+	/**
+	 * Standard 403 error.
+	 *
+	 * @return WP_Error
+	 */
+	private function forbidden() {
+		return new WP_Error(
+			'rest_forbidden',
+			__( 'Sorry, you are not allowed to edit this 360° project.', 'pg360' ),
+			array( 'status' => rest_authorization_required_code() )
+		);
 	}
 
 	/**

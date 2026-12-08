@@ -320,7 +320,7 @@ class Pg360_DB {
 		global $wpdb;
 		$tables = self::tables();
 
-		$attachment_ids = array_values( array_filter( array_map( 'absint', (array) $attachment_ids ) ) );
+		$attachment_ids = array_values( array_filter( array_map( 'absint', (array) $attachment_ids ), 'wp_attachment_is_image' ) );
 		if ( empty( $attachment_ids ) ) {
 			return new WP_Error( 'pg360_no_images', __( 'Please select or upload at least one image.', 'pg360' ) );
 		}
@@ -333,6 +333,7 @@ class Pg360_DB {
 		$insert_data = array(
 			'ProjectName'       => $unique_name,
 			'ShortCode'         => 'prodgraphy-' . $unique_name,
+			'AuthorID'          => get_current_user_id(),
 			'CreationTime'      => current_time( 'mysql' ),
 			'ProjectWidth'      => isset( $overrides['ProjectWidth'] ) ? self::clamp_int( $overrides['ProjectWidth'], 10, 100 ) : self::clamp_int( self::get_option( 'pg360_image_width' ), 10, 100 ),
 			'ProjectHeight'     => isset( $overrides['ProjectHeight'] ) ? self::clamp_int( $overrides['ProjectHeight'], 10, 100 ) : self::clamp_int( self::get_option( 'pg360_image_height' ), 10, 100 ),
@@ -390,67 +391,88 @@ class Pg360_DB {
 			return new WP_Error( 'pg360_not_found', __( 'Project not found.', 'pg360' ) );
 		}
 
-		$name_input  = isset( $raw['ProjectName'] ) ? $raw['ProjectName'] : $existing['ProjectName'];
-		$unique_name = self::ensure_unique_name( $name_input, $project_id );
-		$layers      = isset( $raw['NoOfLayer'] ) ? self::clamp_int( $raw['NoOfLayer'], 1, 20 ) : (int) $existing['NoOfLayer'];
-		$img_count   = max( 1, count( $existing['images'] ) );
+		// Only fields present in the payload are changed: a partial update (e.g. frame
+		// reordering) must never reset settings that were not sent.
+		$has = static function ( $key ) use ( $raw ) {
+			return is_array( $raw ) && array_key_exists( $key, $raw );
+		};
+		$bool = static function ( $key ) use ( $raw, $existing, $has ) {
+			return $has( $key ) ? ( self::to_bool( $raw[ $key ] ) ? 1 : 0 ) : (int) $existing[ $key ];
+		};
+		$text = static function ( $key, $max ) use ( $raw, $existing, $has ) {
+			return $has( $key ) ? substr( sanitize_text_field( (string) $raw[ $key ] ), 0, $max ) : (string) $existing[ $key ];
+		};
 
-		$allowed_cursors = array( 'grab', 'hand', 'default', 'none', 'alias', 'col-resize', 'row-resize', 'ew-resize', 'ns-resize', '' );
-		$cursor          = isset( $raw['CursorShape'] ) ? sanitize_text_field( $raw['CursorShape'] ) : $existing['CursorShape'];
-		if ( ! in_array( $cursor, $allowed_cursors, true ) ) {
-			$cursor = 'grab';
+		$layers    = $has( 'NoOfLayer' ) ? self::clamp_int( $raw['NoOfLayer'], 1, 20 ) : (int) $existing['NoOfLayer'];
+		$img_count = max( 1, count( $existing['images'] ) );
+
+		$data = array(
+			'NoOfLayer'  => $layers,
+			'NoPerLayer' => (int) max( 1, floor( $img_count / $layers ) ),
+		);
+
+		if ( $has( 'ProjectName' ) ) {
+			$unique_name         = self::ensure_unique_name( $raw['ProjectName'], $project_id );
+			$data['ProjectName'] = $unique_name;
+			$data['ShortCode']   = 'prodgraphy-' . $unique_name;
 		}
 
-		$allowed_filters = array( 'default', 'BW', 'PGfilter1', 'PGfilter2', 'PGfilter3', 'PGfilter4', 'PGfilter5', 'PGfilter6', 'custom' );
-		$color_filter    = isset( $raw['ColorFilter'] ) ? sanitize_text_field( $raw['ColorFilter'] ) : $existing['ColorFilter'];
-		if ( ! in_array( $color_filter, $allowed_filters, true ) ) {
-			$color_filter = 'default';
+		if ( $has( 'CursorShape' ) ) {
+			$allowed_cursors     = array( 'grab', 'hand', 'default', 'none', 'alias', 'col-resize', 'row-resize', 'ew-resize', 'ns-resize', '' );
+			$cursor              = sanitize_text_field( (string) $raw['CursorShape'] );
+			$data['CursorShape'] = in_array( $cursor, $allowed_cursors, true ) ? $cursor : 'grab';
 		}
 
-		$filter_settings = $existing['FilterSettings'];
-		if ( isset( $raw['FilterSettings'] ) && is_array( $raw['FilterSettings'] ) ) {
-			$filter_settings = array(
-				'brightness' => self::clamp_int( $raw['FilterSettings']['brightness'] ?? 100, 0, 200 ),
-				'contrast'   => self::clamp_int( $raw['FilterSettings']['contrast'] ?? 100, 0, 200 ),
-				'grayscale'  => self::clamp_int( $raw['FilterSettings']['grayscale'] ?? 0, 0, 100 ),
-				'saturate'   => self::clamp_int( $raw['FilterSettings']['saturate'] ?? 100, 0, 200 ),
-				'sepia'      => self::clamp_int( $raw['FilterSettings']['sepia'] ?? 0, 0, 100 ),
-				'opacity'    => self::clamp_int( $raw['FilterSettings']['opacity'] ?? 100, 10, 100 ),
+		if ( $has( 'ColorFilter' ) ) {
+			$allowed_filters     = array( 'default', 'BW', 'PGfilter1', 'PGfilter2', 'PGfilter3', 'PGfilter4', 'PGfilter5', 'PGfilter6', 'custom' );
+			$color_filter        = sanitize_text_field( (string) $raw['ColorFilter'] );
+			$data['ColorFilter'] = in_array( $color_filter, $allowed_filters, true ) ? $color_filter : 'default';
+		}
+
+		if ( $has( 'FilterSettings' ) && is_array( $raw['FilterSettings'] ) ) {
+			$data['FilterSettings'] = wp_json_encode(
+				array(
+					'brightness' => self::clamp_int( $raw['FilterSettings']['brightness'] ?? 100, 0, 200 ),
+					'contrast'   => self::clamp_int( $raw['FilterSettings']['contrast'] ?? 100, 0, 200 ),
+					'grayscale'  => self::clamp_int( $raw['FilterSettings']['grayscale'] ?? 0, 0, 100 ),
+					'saturate'   => self::clamp_int( $raw['FilterSettings']['saturate'] ?? 100, 0, 200 ),
+					'sepia'      => self::clamp_int( $raw['FilterSettings']['sepia'] ?? 0, 0, 100 ),
+					'opacity'    => self::clamp_int( $raw['FilterSettings']['opacity'] ?? 100, 10, 100 ),
+				)
 			);
 		}
 
-		$data = array(
-			'ProjectName'       => $unique_name,
-			'ShortCode'         => 'prodgraphy-' . $unique_name,
-			'ProjectWidth'      => isset( $raw['ProjectWidth'] ) ? self::clamp_int( $raw['ProjectWidth'], 10, 100 ) : (int) $existing['ProjectWidth'],
-			'ProjectHeight'     => isset( $raw['ProjectHeight'] ) ? self::clamp_int( $raw['ProjectHeight'], 10, 100 ) : (int) $existing['ProjectHeight'],
-			'NoOfLayer'         => $layers,
-			'NoPerLayer'        => (int) max( 1, floor( $img_count / $layers ) ),
-			'CursorShape'       => $cursor,
-			'ColorFilter'       => $color_filter,
-			'FilterSettings'    => wp_json_encode( $filter_settings ),
-			'DisplayControlBtn' => ! empty( $raw['DisplayControlBtn'] ) ? 1 : 0,
-			'Speed'             => isset( $raw['Speed'] ) ? self::clamp_int( $raw['Speed'], 0, 100 ) : (int) $existing['Speed'],
-			'Preloader'         => isset( $raw['Preloader'] ) ? self::clamp_int( $raw['Preloader'], 1, 10 ) : (int) $existing['Preloader'],
-			'Interactive'       => ! empty( $raw['Interactive'] ) ? 1 : 0,
-			'Orientable'        => ! empty( $raw['Orientable'] ) ? 1 : 0,
-			'ClickFree'         => ! empty( $raw['ClickFree'] ) ? 1 : 0,
-			'CW'                => ! empty( $raw['CW'] ) ? 1 : 0,
-			'Shy'               => ! empty( $raw['Shy'] ) ? 1 : 0,
-			'wheelable'         => ! empty( $raw['wheelable'] ) ? 1 : 0,
-			'360Type'           => ( isset( $raw['360Type'] ) && 'non-loop' === $raw['360Type'] ) ? 'non-loop' : 'loops',
-			'DisableRightClick' => ! empty( $raw['DisableRightClick'] ) ? 1 : 0,
-			'DisplayMouseHint'  => ! empty( $raw['DisplayMouseHint'] ) ? 1 : 0,
-			'MouseHint'         => isset( $raw['MouseHint'] ) ? substr( sanitize_text_field( $raw['MouseHint'] ), 0, 100 ) : $existing['MouseHint'],
-			'Display360Hint'    => ! empty( $raw['Display360Hint'] ) ? 1 : 0,
-			'360Hint'           => isset( $raw['360Hint'] ) ? substr( sanitize_text_field( $raw['360Hint'] ), 0, 100 ) : $existing['360Hint'],
-			'saleText'          => isset( $raw['saleText'] ) ? substr( sanitize_text_field( $raw['saleText'] ), 0, 40 ) : $existing['saleText'],
-			'overlay'           => ! empty( $raw['overlay'] ) ? 1 : 0,
-			'overlayText'       => isset( $raw['overlayText'] ) ? substr( sanitize_text_field( $raw['overlayText'] ), 0, 120 ) : $existing['overlayText'],
-			'EnableZoom'        => ! empty( $raw['EnableZoom'] ) ? 1 : 0,
-			'EnableWatermark'   => ! empty( $raw['EnableWatermark'] ) ? 1 : 0,
-			'WatermarkText'     => isset( $raw['WatermarkText'] ) ? substr( sanitize_text_field( $raw['WatermarkText'] ), 0, 120 ) : $existing['WatermarkText'],
+		$ranges = array(
+			'ProjectWidth'  => array( 10, 100 ),
+			'ProjectHeight' => array( 10, 100 ),
+			'Speed'         => array( 0, 100 ),
+			'Preloader'     => array( 1, 10 ),
 		);
+		foreach ( $ranges as $key => $range ) {
+			if ( $has( $key ) ) {
+				$data[ $key ] = self::clamp_int( $raw[ $key ], $range[0], $range[1] );
+			}
+		}
+
+		$booleans = array( 'DisplayControlBtn', 'Interactive', 'Orientable', 'ClickFree', 'CW', 'Shy', 'wheelable', 'DisableRightClick', 'DisplayMouseHint', 'Display360Hint', 'overlay', 'EnableZoom', 'EnableWatermark' );
+		foreach ( $booleans as $key ) {
+			$data[ $key ] = $bool( $key );
+		}
+
+		if ( $has( '360Type' ) ) {
+			$data['360Type'] = ( 'non-loop' === $raw['360Type'] ) ? 'non-loop' : 'loops';
+		}
+
+		$texts = array(
+			'MouseHint'     => 100,
+			'360Hint'       => 100,
+			'saleText'      => 40,
+			'overlayText'   => 120,
+			'WatermarkText' => 120,
+		);
+		foreach ( $texts as $key => $max ) {
+			$data[ $key ] = $text( $key, $max );
+		}
 
 		$updated = $wpdb->update(
 			$tables['projects'],
@@ -462,12 +484,178 @@ class Pg360_DB {
 			return new WP_Error( 'pg360_update_failed', __( 'Failed to update project.', 'pg360' ) );
 		}
 
-		if ( isset( $raw['attachment_ids'] ) && is_array( $raw['attachment_ids'] ) ) {
+		if ( $has( 'frames' ) && is_array( $raw['frames'] ) ) {
+			$synced = self::sync_project_frames( $project_id, $raw['frames'], $layers );
+			if ( is_wp_error( $synced ) ) {
+				return $synced;
+			}
+		} elseif ( $has( 'attachment_ids' ) && is_array( $raw['attachment_ids'] ) ) {
 			self::sync_project_images( $project_id, $raw['attachment_ids'], $layers );
 		}
 
 		self::clear_cache();
 		return true;
+	}
+
+	/**
+	 * Reorder, add, and remove frames while keeping existing rows intact.
+	 *
+	 * Each item is either array( 'image_id' => n ) for a frame already in the project
+	 * (including legacy frames without an attachment) or array( 'attachment_id' => n )
+	 * for a new frame from the Media Library. Existing rows not listed are removed.
+	 *
+	 * @since 3.0.1
+	 *
+	 * @param int                $project_id Project ID.
+	 * @param array<int, mixed>  $frames     Ordered frame descriptors.
+	 * @param int                $layers     Number of vertical layers.
+	 * @return true|WP_Error
+	 */
+	public static function sync_project_frames( $project_id, $frames, $layers = 1 ) {
+		global $wpdb;
+		$tables     = self::tables();
+		$project_id = absint( $project_id );
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( "SELECT ImageID FROM `{$tables['images']}` WHERE ProjectID = %d", $project_id ),
+			ARRAY_A
+		);
+		$existing_ids = array_map( 'intval', wp_list_pluck( (array) $rows, 'ImageID' ) );
+
+		$plan = array();
+		foreach ( (array) $frames as $frame ) {
+			if ( ! is_array( $frame ) ) {
+				continue;
+			}
+			$image_id = isset( $frame['image_id'] ) ? absint( $frame['image_id'] ) : 0;
+			$att_id   = isset( $frame['attachment_id'] ) ? absint( $frame['attachment_id'] ) : 0;
+			if ( $image_id > 0 && in_array( $image_id, $existing_ids, true ) ) {
+				$plan[] = array( 'image_id' => $image_id );
+			} elseif ( $att_id > 0 && wp_attachment_is_image( $att_id ) ) {
+				$plan[] = array( 'attachment_id' => $att_id );
+			}
+		}
+
+		if ( empty( $plan ) ) {
+			return new WP_Error( 'pg360_no_images', __( 'A 360° project needs at least one frame.', 'pg360' ) );
+		}
+
+		$kept = array();
+		$sort = 0;
+		foreach ( $plan as $item ) {
+			if ( isset( $item['image_id'] ) ) {
+				$wpdb->update( $tables['images'], array( 'SortOrder' => $sort ), array( 'ImageID' => $item['image_id'] ), array( '%d' ), array( '%d' ) );
+				$kept[] = $item['image_id'];
+				++$sort;
+				continue;
+			}
+
+			$row = self::build_image_row( $project_id, $item['attachment_id'], $sort );
+			if ( $row && false !== $wpdb->insert( $tables['images'], $row ) ) {
+				$kept[] = (int) $wpdb->insert_id;
+				++$sort;
+			}
+		}
+
+		foreach ( array_diff( $existing_ids, $kept ) as $removed_id ) {
+			$wpdb->delete( $tables['images'], array( 'ImageID' => $removed_id ), array( '%d' ) );
+		}
+
+		$layers    = max( 1, absint( $layers ) );
+		$per_layer = max( 1, (int) floor( max( 1, $sort ) / $layers ) );
+		$wpdb->update( $tables['projects'], array( 'NoPerLayer' => $per_layer ), array( 'ID' => $project_id ) );
+
+		return true;
+	}
+
+	/**
+	 * Build an images-table row for an attachment.
+	 *
+	 * @since 3.0.1
+	 *
+	 * @param int $project_id Project ID.
+	 * @param int $att_id     Attachment ID.
+	 * @param int $sort       Sort order.
+	 * @return array<string, mixed>|null
+	 */
+	private static function build_image_row( $project_id, $att_id, $sort ) {
+		$url = wp_get_attachment_url( $att_id );
+		if ( ! $url ) {
+			return null;
+		}
+
+		$meta   = wp_get_attachment_metadata( $att_id );
+		$width  = isset( $meta['width'] ) ? absint( $meta['width'] ) : 0;
+		$height = isset( $meta['height'] ) ? absint( $meta['height'] ) : 0;
+
+		if ( 0 === $width || 0 === $height ) {
+			$file = get_attached_file( $att_id );
+			if ( $file && file_exists( $file ) ) {
+				$size = @getimagesize( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				if ( is_array( $size ) ) {
+					$width  = (int) $size[0];
+					$height = (int) $size[1];
+				}
+			}
+		}
+
+		return array(
+			'ProjectID'    => absint( $project_id ),
+			'AttachmentID' => absint( $att_id ),
+			'ImageURL'     => esc_url_raw( $url ),
+			'Width'        => $width,
+			'Height'       => $height,
+			'SortOrder'    => (int) $sort,
+			'UploadTime'   => current_time( 'mysql' ),
+		);
+	}
+
+	/**
+	 * Interpret a boolean-ish payload value ("0", "false", 0, false → false).
+	 *
+	 * @since 3.0.1
+	 *
+	 * @param mixed $value Raw value.
+	 * @return bool
+	 */
+	private static function to_bool( $value ) {
+		if ( is_string( $value ) ) {
+			return filter_var( $value, FILTER_VALIDATE_BOOLEAN );
+		}
+		return (bool) $value;
+	}
+
+	/**
+	 * Return the user ID that owns a project (0 for projects created before 3.0.1).
+	 *
+	 * @since 3.0.1
+	 *
+	 * @param int $project_id Project ID.
+	 * @return int|null Owner ID, or null when the project does not exist.
+	 */
+	public static function get_project_author( $project_id ) {
+		global $wpdb;
+		$tables = self::tables();
+		$author = $wpdb->get_var(
+			$wpdb->prepare( "SELECT AuthorID FROM `{$tables['projects']}` WHERE ID = %d", absint( $project_id ) )
+		);
+		return null === $author ? null : (int) $author;
+	}
+
+	/**
+	 * Return the project ID an annotation belongs to.
+	 *
+	 * @since 3.0.1
+	 *
+	 * @param int $annotation_id Annotation ID.
+	 * @return int 0 when not found.
+	 */
+	public static function get_annotation_project_id( $annotation_id ) {
+		global $wpdb;
+		$tables = self::tables();
+		return (int) $wpdb->get_var(
+			$wpdb->prepare( "SELECT Project360ID FROM `{$tables['annotations']}` WHERE AnnotationID = %d", absint( $annotation_id ) )
+		);
 	}
 
 	/**
@@ -491,39 +679,13 @@ class Pg360_DB {
 
 		$sort = 0;
 		foreach ( $attachment_ids as $att_id ) {
-			$url = wp_get_attachment_url( $att_id );
-			if ( ! $url ) {
+			if ( ! wp_attachment_is_image( $att_id ) ) {
 				continue;
 			}
-
-			$meta   = wp_get_attachment_metadata( $att_id );
-			$width  = isset( $meta['width'] ) ? absint( $meta['width'] ) : 0;
-			$height = isset( $meta['height'] ) ? absint( $meta['height'] ) : 0;
-
-			if ( 0 === $width || 0 === $height ) {
-				$file = get_attached_file( $att_id );
-				if ( $file && file_exists( $file ) ) {
-					$size = @getimagesize( $file );
-					if ( is_array( $size ) ) {
-						$width  = (int) $size[0];
-						$height = (int) $size[1];
-					}
-				}
+			$row = self::build_image_row( $project_id, $att_id, $sort );
+			if ( $row && false !== $wpdb->insert( $tables['images'], $row ) ) {
+				++$sort;
 			}
-
-			$wpdb->insert(
-				$tables['images'],
-				array(
-					'ProjectID'    => $project_id,
-					'AttachmentID' => $att_id,
-					'ImageURL'     => esc_url_raw( $url ),
-					'Width'        => $width,
-					'Height'       => $height,
-					'SortOrder'    => $sort,
-					'UploadTime'   => current_time( 'mysql' ),
-				)
-			);
-			++$sort;
 		}
 
 		$layers    = max( 1, absint( $layers ) );
@@ -559,7 +721,8 @@ class Pg360_DB {
 			);
 			foreach ( (array) $images as $img ) {
 				$att_id = ! empty( $img->AttachmentID ) ? absint( $img->AttachmentID ) : attachment_url_to_postid( (string) $img->ImageURL );
-				if ( $att_id > 0 ) {
+				// Only remove media the current user is allowed to delete.
+				if ( $att_id > 0 && current_user_can( 'delete_post', $att_id ) ) {
 					wp_delete_attachment( $att_id, true );
 				}
 			}
@@ -665,6 +828,7 @@ class Pg360_DB {
 			'ID'                => (int) $row['ID'],
 			'ProjectName'       => (string) $row['ProjectName'],
 			'ShortCode'         => (string) $row['ShortCode'],
+			'AuthorID'          => (int) ( $row['AuthorID'] ?? 0 ),
 			'CreationTime'      => (string) ( $row['CreationTime'] ?? '' ),
 			'ProjectWidth'      => max( 10, min( 100, (int) ( $row['ProjectWidth'] ?? 100 ) ) ),
 			'ProjectHeight'     => max( 10, min( 100, (int) ( $row['ProjectHeight'] ?? 100 ) ) ),

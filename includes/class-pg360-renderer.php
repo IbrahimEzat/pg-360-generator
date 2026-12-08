@@ -62,6 +62,10 @@ class Pg360_Renderer {
 
 		$autoplay = isset( $atts['autoplay'] ) ? (bool) $atts['autoplay'] : ( (int) $project['Speed'] > 0 );
 		$speed    = (int) $project['Speed'];
+		if ( $autoplay && $speed <= 0 ) {
+			// Autoplay was forced on for a project whose own speed is "off": use a sensible default.
+			$speed = 35;
+		}
 
 		$config = array(
 			'id'                => (int) $project['ID'],

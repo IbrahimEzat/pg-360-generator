@@ -486,17 +486,27 @@
 		renderMfGrid();
 	});
 	document.getElementById('pg360-mf-save').addEventListener('click', async () => {
-		const ids = mfImages.map((i) => i.AttachmentID).filter(Boolean);
-		if (ids.length === 0) {
-			window.alert('Note: Legacy frames without Attachment IDs cannot be reordered until re-selected from the Media Library.');
+		// Existing frames (including legacy frames without an attachment) are referenced
+		// by ImageID so they are kept; frames added from the Media Library by AttachmentID.
+		const frames = mfImages
+			.map((i) => (i.ImageID ? { image_id: i.ImageID } : { attachment_id: i.AttachmentID }))
+			.filter((f) => f.image_id || f.attachment_id);
+		if (frames.length === 0) {
 			return;
 		}
-		await apiFetch({
-			path: `/pg360/v1/projects/${mfProjectId}`,
-			method: 'POST',
-			data: { attachment_ids: ids },
-		});
-		window.location.reload();
+		const saveBtn = document.getElementById('pg360-mf-save');
+		saveBtn.disabled = true;
+		try {
+			await apiFetch({
+				path: `/pg360/v1/projects/${mfProjectId}`,
+				method: 'POST',
+				data: { frames },
+			});
+			window.location.reload();
+		} catch (err) {
+			saveBtn.disabled = false;
+			window.alert(err.message || 'Could not save frame order.');
+		}
 	});
 
 	// =========================================================
