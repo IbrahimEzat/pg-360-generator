@@ -4,3 +4,4 @@
 .distignore
 README.md
 node_modules
+docs
