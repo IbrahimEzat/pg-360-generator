@@ -40,7 +40,7 @@
 			}, []);
 
 			const options = [
-				{ label: __('— Select a 360° Project —', 'pg360'), value: 0 },
+				{ label: __('— Select a 360° Project —', 'pg-360-generator'), value: 0 },
 			].concat(
 				projects.map((p) => ({
 					label: `${p.ProjectName} (${p.images ? p.images.length : 0} frames)`,
@@ -48,7 +48,10 @@
 				}))
 			);
 
-			const selected = projects.find((p) => Number(p.ID) === Number(projectId));
+			// Blocks saved by 3.x store the old project ID; match it too.
+			const selected =
+				projects.find((p) => Number(p.ID) === Number(projectId)) ||
+				projects.find((p) => Number(p.LegacyID) === Number(projectId));
 
 			return el(
 				Fragment,
@@ -58,27 +61,27 @@
 					null,
 					el(
 						PanelBody,
-						{ title: __('360° Viewer Settings', 'pg360'), initialOpen: true },
+						{ title: __('360° Viewer Settings', 'pg-360-generator'), initialOpen: true },
 						el(SelectControl, {
-							label: __('360° Project', 'pg360'),
-							value: Number(projectId),
+							label: __('360° Project', 'pg-360-generator'),
+							value: selected ? Number(selected.ID) : Number(projectId),
 							options: options,
 							onChange: (val) => setAttributes({ projectId: parseInt(val, 10) || 0 }),
 						}),
 						el(RangeControl, {
-							label: __('Display Width (%)', 'pg360'),
+							label: __('Display Width (%)', 'pg-360-generator'),
 							value: width,
 							min: 20,
 							max: 100,
 							onChange: (val) => setAttributes({ width: val }),
 						}),
 						el(SelectControl, {
-							label: __('Auto-Rotate on Load', 'pg360'),
+							label: __('Auto-Rotate on Load', 'pg-360-generator'),
 							value: effectiveMode,
 							options: [
-								{ label: __('Use project setting', 'pg360'), value: 'project' },
-								{ label: __('Always on', 'pg360'), value: 'on' },
-								{ label: __('Off', 'pg360'), value: 'off' },
+								{ label: __('Use project setting', 'pg-360-generator'), value: 'project' },
+								{ label: __('Always on', 'pg-360-generator'), value: 'on' },
+								{ label: __('Off', 'pg-360-generator'), value: 'off' },
 							],
 							onChange: (val) => setAttributes({ autoplayMode: val, autoplay: undefined }),
 						})
@@ -88,7 +91,7 @@
 					'div',
 					blockProps,
 					loading
-						? el(Placeholder, { icon: 'image-rotate', label: __('360° Generator', 'pg360') }, el(Spinner))
+						? el(Placeholder, { icon: 'image-rotate', label: __('360° Generator', 'pg-360-generator') }, el(Spinner))
 						: selected
 							? el(
 									'div',
@@ -124,15 +127,15 @@
 									el(
 										'div',
 										{ style: { fontSize: '12px', color: '#64748b' } },
-										__('Interactive 360° spin is active on the published page.', 'pg360')
+										__('Interactive 360° spin is active on the published page.', 'pg-360-generator')
 									)
 							  )
 							: el(
 									Placeholder,
 									{
 										icon: 'image-rotate',
-										label: __('360° Generator Viewer', 'pg360'),
-										instructions: __('Choose a 360° project from the block settings or dropdown below.', 'pg360'),
+										label: __('360° Generator Viewer', 'pg-360-generator'),
+										instructions: __('Choose a 360° project from the block settings or dropdown below.', 'pg-360-generator'),
 									},
 									el(SelectControl, {
 										value: Number(projectId),

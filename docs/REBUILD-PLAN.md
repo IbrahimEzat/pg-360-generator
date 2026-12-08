@@ -166,6 +166,26 @@ The custom tables stay read-only for one major version and are dropped in v5.
 - Beta via a GitHub pre-release and a call for testers on the support forum. Run the migration test suite against real v2 and v3 database dumps.
 - Deploy with the existing SVN workflow by tagging `v4.0.0`. Add `.wordpress-org/` assets sync to the workflow, and add `docs/`, `tests/`, `node_modules/`, `src/`, and dev configs to `.distignore`.
 
+## 4a. Progress
+
+**v4 branch, Phase 1 (foundation):**
+- [x] Text domain `pg-360-generator`; removed the manual textdomain loader (H1).
+- [x] Projects stored as the `pg360_project` post type with registered, schema-validated meta. Permissions use core `edit_post`/`delete_post` (C3).
+- [x] Resumable, idempotent migrator from 2.x/3.x tables:
+  - links URL-only frames to their attachments;
+  - converts bit(1) settings;
+  - converts studio hotspots to image coordinates (H2);
+  - flags 2.x hotspots for review;
+  - keeps 3.x IDs and `[prodgraphy-*]` tags working;
+  - reports progress and problems on the Help screen (H4).
+- [x] Viewer and HotSpots Studio position pins on the image box, not the viewer box (H2). The studio uses the live viewer's aspect ratio. Hidden hotspots are respected.
+- [x] Minimum WordPress 6.7 and PHP 8.1, with a runtime PHP guard.
+- [x] Tooling: Composer (WPCS 3, PHPCompatibilityWP, PHPStan level 5 with WordPress stubs), `wp-env`, CI (PHP 8.1–8.6 lint, data-layer smoke test, PHPCS, PHPStan, JS syntax, Plugin Check).
+- [ ] Single `pg360_settings` option with schema (H8).
+- [ ] JS translations via `@wordpress/scripts` builds (H7). This arrives with the Phase 3 React admin.
+- [ ] PHPUnit integration tests on `wp-env` to replace the smoke test.
+- [ ] PSR-4 namespaced classes. Done as each part is rewritten in Phases 2–3 rather than as a rename-only pass.
+
 ## 5. Suggested order and size
 
 | Release | Contents | Rough effort |

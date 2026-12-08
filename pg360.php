@@ -10,23 +10,33 @@
  * Plugin Name:       360° Generator
  * Plugin URI:        https://wordpress.org/plugins/pg-360-generator/
  * Description:       Create interactive 360° product spins, multi-row 3D views, and stitched panoramas with hotspots, filters, watermarks, and Gutenberg block support.
- * Version:           3.0.1
- * Requires at least: 6.2
- * Requires PHP:      7.4
+ * Version:           4.0.0-dev
+ * Requires at least: 6.7
+ * Requires PHP:      8.1
  * Author:            Ibrahim Ezzat (ProdGraphy)
  * Author URI:        https://github.com/IbrahimEzat
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       pg360
- * Domain Path:       /languages
+ * Text Domain:       pg-360-generator
  */
 
 if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
-define( 'PG360_VERSION', '3.0.1' );
-define( 'PG360_DB_VERSION', '3.0.1' );
+// WordPress refuses to activate on older PHP, but guard against a later PHP downgrade.
+if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
+	add_action(
+		'admin_notices',
+		static function () {
+			echo '<div class="notice notice-error"><p>' . esc_html__( '360° Generator requires PHP 8.1 or newer. Please ask your host to upgrade PHP.', 'pg-360-generator' ) . '</p></div>';
+		}
+	);
+	return;
+}
+
+define( 'PG360_VERSION', '4.0.0-dev' );
+define( 'PG360_DB_VERSION', '4.0.0' );
 define( 'PG_360_GENERATOR_VERSION', PG360_VERSION );
 define( 'PG360_PLUGIN_FILE', __FILE__ );
 define( 'PG360_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );

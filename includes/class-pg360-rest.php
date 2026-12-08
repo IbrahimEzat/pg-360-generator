@@ -11,6 +11,9 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
+/**
+ * REST API controller for the `pg360/v1` namespace.
+ */
 class Pg360_REST {
 
 	const NAMESPACE = 'pg360/v1';
@@ -77,12 +80,12 @@ class Pg360_REST {
 
 		register_rest_route(
 			self::NAMESPACE,
-			'/annotations/(?P<id>\d+)',
+			'/projects/(?P<id>\d+)/annotations/(?P<annotation_id>\d+)',
 			array(
 				array(
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'delete_annotation' ),
-					'permission_callback' => array( $this, 'can_edit_annotation' ),
+					'permission_callback' => array( $this, 'can_edit_project' ),
 				),
 			)
 		);
@@ -129,10 +132,10 @@ class Pg360_REST {
 	/**
 	 * Whether the current user may modify a given project.
 	 *
-	 * Users who can edit others' posts (Editors, Administrators) may modify any
-	 * project. Other users with upload_files may only modify projects they created.
-	 * Projects created before 3.0.1 have no recorded owner and are editable only by
-	 * users who can edit others' posts.
+	 * Uses core post capabilities on the `pg360_project` post type: Authors can
+	 * edit their own projects, Editors and Administrators can edit all of them.
+	 * Projects migrated from before 3.0.1 have no owner, so only users who can
+	 * edit others' posts can change them.
 	 *
 	 * @since 3.0.1
 	 *
@@ -140,14 +143,10 @@ class Pg360_REST {
 	 * @return bool
 	 */
 	public static function user_can_edit_project( $project_id ) {
-		if ( ! current_user_can( 'upload_files' ) ) {
-			return false;
-		}
-		if ( current_user_can( 'edit_others_posts' ) ) {
-			return true;
-		}
-		$author = Pg360_DB::get_project_author( $project_id );
-		return null !== $author && $author > 0 && get_current_user_id() === $author;
+		$project_id = absint( $project_id );
+		return Pg360_DB::is_project( $project_id )
+			&& current_user_can( 'upload_files' )
+			&& current_user_can( 'edit_post', $project_id );
 	}
 
 	/**
@@ -158,26 +157,15 @@ class Pg360_REST {
 	 */
 	public function can_edit_project( WP_REST_Request $request ) {
 		$project_id = (int) $request['id'];
-		if ( null === Pg360_DB::get_project_author( $project_id ) ) {
+		if ( ! Pg360_DB::is_project( $project_id ) ) {
 			return current_user_can( 'upload_files' )
-				? new WP_Error( 'pg360_not_found', __( 'Project not found.', 'pg360' ), array( 'status' => 404 ) )
+				? new WP_Error( 'pg360_not_found', __( 'Project not found.', 'pg-360-generator' ), array( 'status' => 404 ) )
 				: $this->forbidden();
 		}
-		return self::user_can_edit_project( $project_id ) ? true : $this->forbidden();
-	}
-
-	/**
-	 * Permission: modify the project that owns the annotation in the route's {id}.
-	 *
-	 * @param WP_REST_Request $request Request.
-	 * @return true|WP_Error
-	 */
-	public function can_edit_annotation( WP_REST_Request $request ) {
-		$project_id = Pg360_DB::get_annotation_project_id( (int) $request['id'] );
-		if ( 0 === $project_id ) {
-			return current_user_can( 'upload_files' )
-				? new WP_Error( 'pg360_not_found', __( 'Hotspot not found.', 'pg360' ), array( 'status' => 404 ) )
-				: $this->forbidden();
+		$deletes_project = WP_REST_Server::DELETABLE === $request->get_method()
+			&& 1 === preg_match( '#/projects/\d+/?$#', (string) $request->get_route() );
+		if ( $deletes_project && ! current_user_can( 'delete_post', $project_id ) ) {
+			return $this->forbidden();
 		}
 		return self::user_can_edit_project( $project_id ) ? true : $this->forbidden();
 	}
@@ -190,7 +178,7 @@ class Pg360_REST {
 	private function forbidden() {
 		return new WP_Error(
 			'rest_forbidden',
-			__( 'Sorry, you are not allowed to edit this 360° project.', 'pg360' ),
+			__( 'Sorry, you are not allowed to edit this 360° project.', 'pg-360-generator' ),
 			array( 'status' => rest_authorization_required_code() )
 		);
 	}
@@ -218,17 +206,21 @@ class Pg360_REST {
 
 	/**
 	 * Get single 360 project.
+	 *
+	 * @param WP_REST_Request $request Request.
 	 */
 	public function get_project( WP_REST_Request $request ) {
 		$project = Pg360_DB::get_project( (int) $request['id'] );
 		if ( ! $project ) {
-			return new WP_Error( 'pg360_not_found', __( 'Project not found.', 'pg360' ), array( 'status' => 404 ) );
+			return new WP_Error( 'pg360_not_found', __( 'Project not found.', 'pg-360-generator' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( $project );
 	}
 
 	/**
 	 * Create a new 360 project.
+	 *
+	 * @param WP_REST_Request $request Request.
 	 */
 	public function create_project( WP_REST_Request $request ) {
 		$params         = $request->get_json_params();
@@ -247,13 +239,12 @@ class Pg360_REST {
 
 	/**
 	 * Update project settings or frame order.
+	 *
+	 * @param WP_REST_Request $request Request.
 	 */
 	public function update_project( WP_REST_Request $request ) {
 		$id     = (int) $request['id'];
-		$params = $request->get_json_params();
-		if ( ! is_array( $params ) ) {
-			$params = array();
-		}
+		$params = (array) $request->get_json_params();
 
 		$result = Pg360_DB::update_project( $id, $params );
 		if ( is_wp_error( $result ) ) {
@@ -266,27 +257,33 @@ class Pg360_REST {
 
 	/**
 	 * Delete a project.
+	 *
+	 * @param WP_REST_Request $request Request.
 	 */
 	public function delete_project( WP_REST_Request $request ) {
 		$id                 = (int) $request['id'];
 		$delete_attachments = filter_var( $request->get_param( 'delete_attachments' ), FILTER_VALIDATE_BOOLEAN );
 
 		if ( ! Pg360_DB::delete_project( $id, $delete_attachments ) ) {
-			return new WP_Error( 'pg360_delete_failed', __( 'Could not delete project.', 'pg360' ), array( 'status' => 400 ) );
+			return new WP_Error( 'pg360_delete_failed', __( 'Could not delete project.', 'pg-360-generator' ), array( 'status' => 400 ) );
 		}
 
-		return rest_ensure_response( array( 'deleted' => true, 'id' => $id ) );
+		return rest_ensure_response(
+			array(
+				'deleted' => true,
+				'id'      => $id,
+			)
+		);
 	}
 
 	/**
 	 * Add a hotspot annotation.
+	 *
+	 * @param WP_REST_Request $request Request.
 	 */
 	public function add_annotation( WP_REST_Request $request ) {
 		$project_id = (int) $request['id'];
-		$params     = $request->get_json_params();
-		if ( ! is_array( $params ) ) {
-			$params = array();
-		}
+		$params     = (array) $request->get_json_params();
 
 		$ann_id = Pg360_DB::add_annotation( $project_id, $params );
 		if ( is_wp_error( $ann_id ) ) {
@@ -299,6 +296,8 @@ class Pg360_REST {
 
 	/**
 	 * Delete all hotspot annotations for a project.
+	 *
+	 * @param WP_REST_Request $request Request.
 	 */
 	public function delete_all_annotations( WP_REST_Request $request ) {
 		$project_id = (int) $request['id'];
@@ -308,27 +307,34 @@ class Pg360_REST {
 
 	/**
 	 * Delete single hotspot annotation.
+	 *
+	 * @param WP_REST_Request $request Request.
 	 */
 	public function delete_annotation( WP_REST_Request $request ) {
-		$ann_id = (int) $request['id'];
-		Pg360_DB::delete_annotation( $ann_id );
-		return rest_ensure_response( array( 'deleted' => true, 'id' => $ann_id ) );
+		$project_id = (int) $request['id'];
+		$ann_id     = (int) $request['annotation_id'];
+		if ( ! Pg360_DB::delete_annotation( $project_id, $ann_id ) ) {
+			return new WP_Error( 'pg360_not_found', __( 'Hotspot not found.', 'pg-360-generator' ), array( 'status' => 404 ) );
+		}
+		return rest_ensure_response( Pg360_DB::get_project( $project_id ) );
 	}
 
 	/**
 	 * Upload an image file into the WordPress Media Library.
+	 *
+	 * @param WP_REST_Request $request Request.
 	 */
 	public function upload_media( WP_REST_Request $request ) {
 		$files = $request->get_file_params();
 		if ( empty( $files['file'] ) ) {
-			return new WP_Error( 'pg360_no_file', __( 'No image file received.', 'pg360' ), array( 'status' => 400 ) );
+			return new WP_Error( 'pg360_no_file', __( 'No image file received.', 'pg-360-generator' ), array( 'status' => 400 ) );
 		}
 
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 
-		$file = $files['file'];
+		$file          = $files['file'];
 		$allowed_mimes = array(
 			'jpg|jpeg|jpe' => 'image/jpeg',
 			'png'          => 'image/png',
@@ -339,7 +345,7 @@ class Pg360_REST {
 
 		$check = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'], $allowed_mimes );
 		if ( empty( $check['type'] ) ) {
-			return new WP_Error( 'pg360_invalid_type', __( 'Only JPG, PNG, GIF, WebP, and AVIF images are allowed.', 'pg360' ), array( 'status' => 400 ) );
+			return new WP_Error( 'pg360_invalid_type', __( 'Only JPG, PNG, GIF, WebP, and AVIF images are allowed.', 'pg-360-generator' ), array( 'status' => 400 ) );
 		}
 
 		$_FILES['pg360_upload'] = $file;
@@ -354,7 +360,7 @@ class Pg360_REST {
 			array(
 				'id'       => (int) $attachment_id,
 				'url'      => wp_get_attachment_url( $attachment_id ),
-				'thumb'    => wp_get_attachment_image_url( $attachment_id, 'medium' ) ?: wp_get_attachment_url( $attachment_id ),
+				'thumb'    => wp_get_attachment_image_url( $attachment_id, 'medium' ) ? wp_get_attachment_image_url( $attachment_id, 'medium' ) : wp_get_attachment_url( $attachment_id ),
 				'filename' => basename( (string) get_attached_file( $attachment_id ) ),
 				'width'    => isset( $meta['width'] ) ? (int) $meta['width'] : 0,
 				'height'   => isset( $meta['height'] ) ? (int) $meta['height'] : 0,

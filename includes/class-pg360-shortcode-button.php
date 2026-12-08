@@ -48,7 +48,7 @@ class pg360_gallery_shortcode_button {
 
 		$project = null;
 		if ( absint( $atts['id'] ) > 0 ) {
-			$project = Pg360_DB::get_project( absint( $atts['id'] ) );
+			$project = Pg360_DB::get_project( Pg360_DB::resolve_project_id( $atts['id'] ) );
 		} elseif ( '' !== trim( (string) $atts['name'] ) ) {
 			$project = Pg360_DB::get_project_by_identifier( $atts['name'] );
 		}
@@ -101,7 +101,7 @@ class pg360_gallery_shortcode_button {
 		?>
 		<button type="button" class="button pg360-classic-insert-btn" id="pg360-open-picker">
 			<span class="dashicons dashicons-images-alt2" style="vertical-align:text-top;margin-right:4px;"></span>
-			<?php esc_html_e( 'Add 360°', 'pg360' ); ?>
+			<?php esc_html_e( 'Add 360°', 'pg-360-generator' ); ?>
 		</button>
 		<?php
 	}
@@ -133,10 +133,10 @@ class pg360_gallery_shortcode_button {
 			'pg360-shortcode-picker',
 			'pg360PickerData',
 			array(
-				'title'      => __( 'Insert 360° View', 'pg360' ),
-				'insertText' => __( 'Insert Selected', 'pg360' ),
-				'cancelText' => __( 'Cancel', 'pg360' ),
-				'emptyText'  => __( 'No 360° projects found. Create one in 360° Generator → Add New.', 'pg360' ),
+				'title'      => __( 'Insert 360° View', 'pg-360-generator' ),
+				'insertText' => __( 'Insert Selected', 'pg-360-generator' ),
+				'cancelText' => __( 'Cancel', 'pg-360-generator' ),
+				'emptyText'  => __( 'No 360° projects found. Create one in 360° Generator → Add New.', 'pg-360-generator' ),
 			)
 		);
 	}

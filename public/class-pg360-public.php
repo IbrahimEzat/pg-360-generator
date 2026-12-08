@@ -14,13 +14,6 @@ if ( ! defined( 'WPINC' ) ) {
 class Pg360_Public {
 
 	/**
-	 * Plugin slug.
-	 *
-	 * @var string
-	 */
-	private $pg360_generator;
-
-	/**
 	 * Plugin version.
 	 *
 	 * @var string
@@ -30,11 +23,9 @@ class Pg360_Public {
 	/**
 	 * Initialize class properties.
 	 *
-	 * @param string $pg360_generator         Plugin slug.
 	 * @param string $pg360_generator_version Plugin version.
 	 */
-	public function __construct( $pg360_generator, $pg360_generator_version ) {
-		$this->pg360_generator         = $pg360_generator;
+	public function __construct( $pg360_generator_version ) {
 		$this->pg360_generator_version = $pg360_generator_version;
 	}
 

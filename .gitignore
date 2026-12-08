@@ -13,3 +13,5 @@ vendor/
 # WordPress / Local
 wp-content/
 *.zip
+/build/
+.phpunit.result.cache

@@ -12,8 +12,8 @@
 <p align="center">
   <a href="https://wordpress.org/plugins/pg-360-generator/"><img alt="WordPress.org version" src="https://img.shields.io/wordpress/plugin/v/pg-360-generator?label=wordpress.org&logo=wordpress&color=3858e9"></a>
   <a href="https://wordpress.org/plugins/pg-360-generator/"><img alt="Active installs" src="https://img.shields.io/wordpress/plugin/installs/pg-360-generator?color=3858e9"></a>
-  <img alt="WordPress 6.2+" src="https://img.shields.io/badge/WordPress-6.2%2B-21759b?logo=wordpress">
-  <img alt="PHP 7.4+" src="https://img.shields.io/badge/PHP-7.4%E2%80%938.5-777bb4?logo=php&logoColor=white">
+  <img alt="WordPress 6.7+" src="https://img.shields.io/badge/WordPress-6.7%2B-21759b?logo=wordpress">
+  <img alt="PHP 8.1+" src="https://img.shields.io/badge/PHP-8.1%E2%80%938.6-777bb4?logo=php&logoColor=white">
   <a href="pg360_LICENSE.txt"><img alt="License GPL-2.0-or-later" src="https://img.shields.io/badge/license-GPL--2.0--or--later-green"></a>
 </p>
 
@@ -182,12 +182,13 @@ Pushing a tag such as `v3.0.1` runs [`.github/workflows/deploy-wordpress.yml`](.
 Version **4.0** is a ground-up rebuild. The full review and plan are in [`docs/REBUILD-PLAN.md`](docs/REBUILD-PLAN.md).
 
 - [x] **3.0.1:** fixes for frame saving and project permissions, and reliable block loading
-- [ ] Projects stored as a WordPress post type: revisions, ownership, export/import, multilingual plugins
+- [x] Projects stored as a WordPress post type, with an automatic, resumable migration from 2.x/3.x
+- [x] Translations through translate.wordpress.org (text domain `pg-360-generator`)
+- [x] Hotspots positioned on the product image, so they stay in place at any size
 - [ ] New viewer engine: responsive image sizes, progressive and lazy loading, pinch zoom, keyboard and screen-reader support, true 360° panoramas
 - [ ] Redesigned admin: one project editor with a live preview, drag-to-place hotspots, undo
 - [ ] Block with an interactive preview in the editor, and project creation inside the block
 - [ ] WooCommerce product gallery integration
-- [ ] Translations through translate.wordpress.org
 
 ## 🤝 Contributing
 

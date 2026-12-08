@@ -10,7 +10,8 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
-$pg360_project_id = isset( $attributes['projectId'] ) ? absint( $attributes['projectId'] ) : 0;
+// Accepts v4 project IDs and 3.x IDs saved in older blocks.
+$pg360_project_id = isset( $attributes['projectId'] ) ? Pg360_DB::resolve_project_id( $attributes['projectId'] ) : 0;
 if ( 0 === $pg360_project_id ) {
 	return '';
 }

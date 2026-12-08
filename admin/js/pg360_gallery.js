@@ -266,9 +266,16 @@
 			del.className = 'button button-small';
 			del.textContent = 'Delete';
 			del.addEventListener('click', async () => {
-				await apiFetch({ path: `/pg360/v1/annotations/${ann.AnnotationID}`, method: 'DELETE' });
-				const updated = await loadProject(project.ID);
-				mountHotspotPreview(updated);
+				try {
+					const updated = await apiFetch({
+						path: `/pg360/v1/projects/${project.ID}/annotations/${ann.AnnotationID}`,
+						method: 'DELETE',
+					});
+					projectsCache[project.ID] = updated;
+					mountHotspotPreview(updated);
+				} catch (err) {
+					window.alert(err.message || 'Could not delete hotspot.');
+				}
 			});
 
 			row.append(info, del);
@@ -293,8 +300,11 @@
 		wrap.setAttribute('data-pg360-config', JSON.stringify(rawCfg));
 
 		const isPano = rawCfg.images.length === 1;
+		// Use the same shape as the live viewer so pins land where visitors will see them.
+		const liveStage = card.querySelector('.pg360-stage');
+		const aspect = (liveStage && liveStage.style.aspectRatio) || (isPano ? '16 / 9' : '4 / 3');
 		wrap.innerHTML = `
-			<div class="pg360-stage" style="aspect-ratio:${isPano ? '16/9' : '4/3'}; cursor: crosshair;">
+			<div class="pg360-stage" style="aspect-ratio:${escapeHtml(aspect)}; cursor: crosshair;">
 				${
 					isPano
 						? `<div class="pg360-panorama-layer" style="background-image:url('${escapeHtml(rawCfg.images[0])}')"></div>`
@@ -322,8 +332,14 @@
 		stage.addEventListener('click', (e) => {
 			if (e.target.closest('.pg360-hotspot')) return;
 			const rect = stage.getBoundingClientRect();
-			const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)).toFixed(1);
-			const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)).toFixed(1);
+			// Hotspots are stored as a percentage of the frame image, not of the box around it.
+			const viewer = wrap.__pg360Instance;
+			const box = viewer && viewer.getImageBox ? viewer.getImageBox() : { left: 0, top: 0, width: rect.width, height: rect.height };
+			const relX = (e.clientX - rect.left - box.left) / box.width;
+			const relY = (e.clientY - rect.top - box.top) / box.height;
+			if (relX < 0 || relX > 1 || relY < 0 || relY > 1) return;
+			const x = (relX * 100).toFixed(1);
+			const y = (relY * 100).toFixed(1);
 			document.getElementById('hs-pos-x').value = x;
 			document.getElementById('hs-pos-y').value = y;
 			hsPosLabel.textContent = `X: ${x}% • Y: ${y}%`;
@@ -346,7 +362,9 @@
 		hsForm.addEventListener('submit', async (e) => {
 			e.preventDefault();
 			const id = document.getElementById('hs-project-id').value;
-			const updated = await apiFetch({
+			let updated;
+			try {
+				updated = await apiFetch({
 				path: `/pg360/v1/projects/${id}/annotations`,
 				method: 'POST',
 				data: {
@@ -359,7 +377,11 @@
 					PosY: parseFloat(document.getElementById('hs-pos-y').value) || 50,
 					AnnotationView: document.getElementById('hs-all-frames').checked ? 1 : 0,
 				},
-			});
+				});
+			} catch (err) {
+				window.alert(err.message || 'Could not save hotspot.');
+				return;
+			}
 			hsForm.reset();
 			projectsCache[id] = updated;
 			mountHotspotPreview(updated);

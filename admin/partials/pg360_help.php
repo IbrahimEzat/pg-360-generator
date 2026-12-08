@@ -11,56 +11,80 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
-global $wp_version, $wpdb;
-$tables = Pg360_DB::tables();
+global $wp_version;
+$pg360_migration = Pg360_Migrator::get_state();
+$pg360_report    = $pg360_migration['report'] ?? array();
 ?>
 <div class="wrap pg360-admin-wrap">
 	<div class="pg360-page-header">
 		<div>
-			<h1><?php esc_html_e( 'Help, Shortcodes & System Status', 'pg360' ); ?></h1>
-			<p class="pg360-subtitle"><?php esc_html_e( 'Quick guide to creating and embedding interactive 360°, 3D, and Panorama views in modern WordPress.', 'pg360' ); ?></p>
+			<h1><?php esc_html_e( 'Help, Shortcodes & System Status', 'pg-360-generator' ); ?></h1>
+			<p class="pg360-subtitle"><?php esc_html_e( 'Quick guide to creating and embedding interactive 360°, 3D, and Panorama views in modern WordPress.', 'pg-360-generator' ); ?></p>
 		</div>
 	</div>
 
 	<div class="pg360-creator-grid">
 		<div class="pg360-card">
-			<h2><?php esc_html_e( 'Quick Start Guide', 'pg360' ); ?></h2>
+			<h2><?php esc_html_e( 'Quick Start Guide', 'pg-360-generator' ); ?></h2>
 			<ol class="pg360-help-list">
-				<li><strong><?php esc_html_e( 'Create a Project:', 'pg360' ); ?></strong> <?php esc_html_e( 'Go to 360° Generator → Add New 360°, drag and drop your image sequence (or choose from the Media Library), and use "Sort A→Z" to order frames.', 'pg360' ); ?></li>
-				<li><strong><?php esc_html_e( 'Customize & Add HotSpots:', 'pg360' ); ?></strong> <?php esc_html_e( 'In 360° Gallery, click Edit Options for speed, filters, watermarks, or sale badges, and click HotSpots to pin clickable markers on any frame.', 'pg360' ); ?></li>
-				<li><strong><?php esc_html_e( 'Embed Anywhere:', 'pg360' ); ?></strong> <?php esc_html_e( 'Use the "360° Generator Viewer" Gutenberg block in the Block Editor, or paste a shortcode:', 'pg360' ); ?>
+				<li><strong><?php esc_html_e( 'Create a Project:', 'pg-360-generator' ); ?></strong> <?php esc_html_e( 'Go to 360° Generator → Add New 360°, drag and drop your image sequence (or choose from the Media Library), and use "Sort A→Z" to order frames.', 'pg-360-generator' ); ?></li>
+				<li><strong><?php esc_html_e( 'Customize & Add HotSpots:', 'pg-360-generator' ); ?></strong> <?php esc_html_e( 'In 360° Gallery, click Edit Options for speed, filters, watermarks, or sale badges, and click HotSpots to pin clickable markers on any frame.', 'pg-360-generator' ); ?></li>
+				<li><strong><?php esc_html_e( 'Embed Anywhere:', 'pg-360-generator' ); ?></strong> <?php esc_html_e( 'Use the "360° Generator Viewer" Gutenberg block in the Block Editor, or paste a shortcode:', 'pg-360-generator' ); ?>
 					<div style="margin-top:8px;">
-						<code>[pg360 id="1"]</code> <?php esc_html_e( 'or', 'pg360' ); ?> <code>[pg360 id="1" width="80" autoplay="true"]</code><br />
-						<small><?php esc_html_e( 'Legacy shortcodes like [prodgraphy-ProjectName] remain fully supported.', 'pg360' ); ?></small>
+						<code>[pg360 id="1"]</code> <?php esc_html_e( 'or', 'pg-360-generator' ); ?> <code>[pg360 id="1" width="80" autoplay="true"]</code><br />
+						<small><?php esc_html_e( 'Legacy shortcodes like [prodgraphy-ProjectName] remain fully supported.', 'pg-360-generator' ); ?></small>
 					</div>
 				</li>
 			</ol>
 
-			<h3><?php esc_html_e( 'Links & Support', 'pg360' ); ?></h3>
+			<h3><?php esc_html_e( 'Links & Support', 'pg-360-generator' ); ?></h3>
 			<ul>
-				<li><a href="https://wordpress.org/plugins/pg-360-generator/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'WordPress.org Plugin Page', 'pg360' ); ?></a></li>
-				<li><a href="https://wordpress.org/support/plugin/pg-360-generator/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Support Forum', 'pg360' ); ?></a></li>
-				<li><a href="https://github.com/IbrahimEzat/pg-360-generator" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'GitHub Repository', 'pg360' ); ?></a></li>
+				<li><a href="https://wordpress.org/plugins/pg-360-generator/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'WordPress.org Plugin Page', 'pg-360-generator' ); ?></a></li>
+				<li><a href="https://wordpress.org/support/plugin/pg-360-generator/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Support Forum', 'pg-360-generator' ); ?></a></li>
+				<li><a href="https://github.com/IbrahimEzat/pg-360-generator" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'GitHub Repository', 'pg-360-generator' ); ?></a></li>
 			</ul>
 		</div>
 
 		<div class="pg360-card">
-			<h2><?php esc_html_e( 'Environment & Diagnostics', 'pg360' ); ?></h2>
+			<h2><?php esc_html_e( 'Environment & Diagnostics', 'pg-360-generator' ); ?></h2>
 			<table class="widefat striped">
 				<tbody>
-					<tr><th><?php esc_html_e( 'Plugin Version', 'pg360' ); ?></th><td><?php echo esc_html( PG360_VERSION ); ?></td></tr>
-					<tr><th><?php esc_html_e( 'Database Schema', 'pg360' ); ?></th><td><?php echo esc_html( get_option( 'pg360_db_version', 'N/A' ) ); ?></td></tr>
-					<tr><th><?php esc_html_e( 'WordPress Version', 'pg360' ); ?></th><td><?php echo esc_html( $wp_version ); ?></td></tr>
-					<tr><th><?php esc_html_e( 'PHP Version', 'pg360' ); ?></th><td><?php echo esc_html( PHP_VERSION ); ?></td></tr>
-					<tr><th><?php esc_html_e( 'Block Editor Support', 'pg360' ); ?></th><td><?php echo function_exists( 'register_block_type' ) ? '✅ ' . esc_html__( 'Active', 'pg360' ) : '❌'; ?></td></tr>
-					<tr><th><?php esc_html_e( 'REST API', 'pg360' ); ?></th><td>✅ <code>/wp-json/pg360/v1/</code></td></tr>
-					<?php foreach ( $tables as $label => $tname ) : ?>
-						<?php $exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $tname ) ) === $tname ); ?>
-						<tr>
-							<th><?php echo esc_html( ucfirst( $label ) . ' Table' ); ?></th>
-							<td><?php echo $exists ? '✅ ' . esc_html( $tname ) : '❌ ' . esc_html__( 'Missing', 'pg360' ); ?></td>
-						</tr>
-					<?php endforeach; ?>
+					<tr><th><?php esc_html_e( 'Plugin Version', 'pg-360-generator' ); ?></th><td><?php echo esc_html( PG360_VERSION ); ?></td></tr>
+					<tr><th><?php esc_html_e( 'Database Schema', 'pg-360-generator' ); ?></th><td><?php echo esc_html( get_option( 'pg360_db_version', 'N/A' ) ); ?></td></tr>
+					<tr><th><?php esc_html_e( 'WordPress Version', 'pg-360-generator' ); ?></th><td><?php echo esc_html( $wp_version ); ?></td></tr>
+					<tr><th><?php esc_html_e( 'PHP Version', 'pg-360-generator' ); ?></th><td><?php echo esc_html( PHP_VERSION ); ?></td></tr>
+					<tr><th><?php esc_html_e( 'Block Editor Support', 'pg-360-generator' ); ?></th><td><?php echo function_exists( 'register_block_type' ) ? '✅ ' . esc_html__( 'Active', 'pg-360-generator' ) : '❌'; ?></td></tr>
+					<tr><th><?php esc_html_e( 'REST API', 'pg-360-generator' ); ?></th><td>✅ <code>/wp-json/pg360/v1/</code></td></tr>
+					<tr>
+						<th><?php esc_html_e( '360° Projects', 'pg-360-generator' ); ?></th>
+						<td><?php echo esc_html( (string) count( Pg360_DB::get_all_projects() ) ); ?></td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( 'Data migration from 3.x', 'pg-360-generator' ); ?></th>
+						<td>
+							<?php if ( 'done' === ( $pg360_migration['state'] ?? 'done' ) ) : ?>
+								✅ <?php esc_html_e( 'Complete', 'pg-360-generator' ); ?>
+							<?php else : ?>
+								⏳ <?php esc_html_e( 'In progress (continues automatically)', 'pg-360-generator' ); ?>
+							<?php endif; ?>
+							<?php if ( ! empty( $pg360_report['migrated'] ) || ! empty( $pg360_report['hotspots_review'] ) ) : ?>
+								<br /><small>
+								<?php
+								printf(
+									/* translators: 1: migrated projects, 2: hotspots converted, 3: hotspots needing review */
+									esc_html__( '%1$d projects migrated · %2$d hotspots converted · %3$d hotspots to review', 'pg-360-generator' ),
+									(int) ( $pg360_report['migrated'] ?? 0 ),
+									(int) ( $pg360_report['hotspots'] ?? 0 ),
+									(int) ( $pg360_report['hotspots_review'] ?? 0 )
+								);
+								?>
+								</small>
+							<?php endif; ?>
+							<?php foreach ( (array) ( $pg360_report['notes'] ?? array() ) as $pg360_note ) : ?>
+								<br /><small>⚠️ <?php echo esc_html( $pg360_note ); ?></small>
+							<?php endforeach; ?>
+						</td>
+					</tr>
 				</tbody>
 			</table>
 		</div>

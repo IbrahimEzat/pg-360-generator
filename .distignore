@@ -6,3 +6,10 @@ README.md
 node_modules
 docs
 .wordpress-org
+composer.json
+composer.lock
+phpcs.xml.dist
+phpstan.neon.dist
+.wp-env.json
+tests
+vendor

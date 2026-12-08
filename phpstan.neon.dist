@@ -1,0 +1,18 @@
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	level: 5
+	phpVersion: 80100
+	paths:
+		- pg360.php
+		- uninstall.php
+		- includes
+		- admin
+		- public
+		- blocks
+	excludePaths:
+		- vendor (?)
+		- node_modules (?)
+	bootstrapFiles:
+		- tests/phpstan-bootstrap.php

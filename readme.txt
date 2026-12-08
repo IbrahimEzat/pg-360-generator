@@ -1,10 +1,10 @@
 === 360° Generator ===
 Contributors: ibrahimezzat
 Tags: 360 generator, 360 spin, 3d product view, panorama, hotspots
-Requires at least: 6.2
+Requires at least: 6.7
 Tested up to: 7.1
 Stable tag: 3.0.1
-Requires PHP: 7.4
+Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 

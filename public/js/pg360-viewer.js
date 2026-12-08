@@ -499,10 +499,9 @@
 			const styles = this.config.annotationStyles || {};
 
 			list.forEach((ann) => {
+				if (Number(ann.AnnotationDisplay) === 0) return;
 				const pin = document.createElement('div');
 				pin.className = 'pg360-hotspot';
-				pin.style.left = `${ann.PosX}%`;
-				pin.style.top = `${ann.PosY}%`;
 				pin.style.setProperty('--pg360-ann-icon', styles.iconColor || '#ff4500');
 				pin.style.setProperty('--pg360-ann-bg', styles.bgColor || '#0f172a');
 				pin.style.setProperty('--pg360-ann-title-color', styles.titleColor || '#ffffff');
@@ -562,10 +561,47 @@
 
 				this.hotspotElements.push({
 					el: pin,
+					x: parseFloat(ann.PosX) || 0,
+					y: parseFloat(ann.PosY) || 0,
 					frame: parseInt(ann.FrameIndex, 10) || 0,
 					row: parseInt(ann.RowIndex, 10) || 0,
 					showAllFrames: !!ann.AnnotationView,
 				});
+			});
+
+			this.layoutHotspots();
+			if (!this.resizeObserver && window.ResizeObserver && this.hotspotElements.length) {
+				this.resizeObserver = new ResizeObserver(() => this.layoutHotspots());
+				this.resizeObserver.observe(this.stage);
+			}
+		}
+
+		/**
+		 * The box the frame image occupies inside the stage (object-fit: contain).
+		 * Hotspot coordinates are percentages of the frame image, so pins stay on
+		 * the product whatever the viewer's size or aspect ratio.
+		 */
+		getImageBox() {
+			const sw = this.stage.clientWidth;
+			const sh = this.stage.clientHeight;
+			const first = this.cache && this.cache[0];
+			const iw = (this.imgEl && this.imgEl.naturalWidth) || (first && first.naturalWidth) || 0;
+			const ih = (this.imgEl && this.imgEl.naturalHeight) || (first && first.naturalHeight) || 0;
+			if (this.isPanorama || !iw || !ih || !sw || !sh) {
+				return { left: 0, top: 0, width: sw, height: sh };
+			}
+			const scale = Math.min(sw / iw, sh / ih);
+			const width = iw * scale;
+			const height = ih * scale;
+			return { left: (sw - width) / 2, top: (sh - height) / 2, width, height };
+		}
+
+		layoutHotspots() {
+			if (!this.hotspotElements.length) return;
+			const box = this.getImageBox();
+			this.hotspotElements.forEach((item) => {
+				item.el.style.left = `${box.left + (item.x / 100) * box.width}px`;
+				item.el.style.top = `${box.top + (item.y / 100) * box.height}px`;
 			});
 		}
 

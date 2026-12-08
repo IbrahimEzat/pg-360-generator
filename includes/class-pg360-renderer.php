@@ -151,7 +151,7 @@ class Pg360_Renderer {
 		ob_start();
 		?>
 		<div class="pg360-wrapper<?php echo esc_attr( $align_class ); ?>"
-			style="width: <?php echo esc_attr( $width_pct ); ?>%; <?php echo $wrapper_vars; ?>"
+			style="width: <?php echo esc_attr( (string) $width_pct ); ?>%; <?php echo $wrapper_vars; ?>"
 			data-pg360-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>"
 			<?php echo $title_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 
@@ -195,18 +195,18 @@ class Pg360_Renderer {
 
 				<?php if ( $wm_enabled && '' !== $wm_text ) : ?>
 					<div class="pg360-watermark pg360-wm-<?php echo esc_attr( $wm_position ); ?>"
-						style="color: <?php echo esc_attr( $wm_color ); ?>; opacity: <?php echo esc_attr( $wm_opacity ); ?>; font-size: <?php echo esc_attr( round( $wm_size * 0.45 ) ); ?>px; transform: rotate(<?php echo esc_attr( -$wm_angle ); ?>deg);">
+						style="color: <?php echo esc_attr( $wm_color ); ?>; opacity: <?php echo esc_attr( (string) $wm_opacity ); ?>; font-size: <?php echo esc_attr( (string) round( $wm_size * 0.45 ) ); ?>px; transform: rotate(<?php echo esc_attr( (string) -$wm_angle ); ?>deg);">
 						<?php echo esc_html( $wm_text ); ?>
 					</div>
 				<?php endif; ?>
 
 				<?php if ( $config['shy'] ) : ?>
-					<button type="button" class="pg360-shy-trigger" aria-label="<?php esc_attr_e( 'Load 360° View', 'pg360' ); ?>">
+					<button type="button" class="pg360-shy-trigger" aria-label="<?php esc_attr_e( 'Load 360° View', 'pg-360-generator' ); ?>">
 						<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
 							<circle cx="12" cy="12" r="10" />
 							<polygon points="10 8 16 12 10 16 10 8" fill="currentColor" />
 						</svg>
-						<span><?php esc_html_e( 'Click to Load 360°', 'pg360' ); ?></span>
+						<span><?php esc_html_e( 'Click to Load 360°', 'pg-360-generator' ); ?></span>
 					</button>
 				<?php endif; ?>
 
@@ -214,23 +214,23 @@ class Pg360_Renderer {
 			</div>
 
 			<?php if ( ! empty( $project['DisplayControlBtn'] ) ) : ?>
-				<div class="pg360-controls" role="toolbar" aria-label="<?php esc_attr_e( '360° Viewer Controls', 'pg360' ); ?>">
-					<button type="button" class="pg360-ctrl-btn" data-pg360-action="prev" title="<?php esc_attr_e( 'Previous frame', 'pg360' ); ?>" aria-label="<?php esc_attr_e( 'Previous frame', 'pg360' ); ?>">
+				<div class="pg360-controls" role="toolbar" aria-label="<?php esc_attr_e( '360° Viewer Controls', 'pg-360-generator' ); ?>">
+					<button type="button" class="pg360-ctrl-btn" data-pg360-action="prev" title="<?php esc_attr_e( 'Previous frame', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Previous frame', 'pg-360-generator' ); ?>">
 						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6" /></svg>
 					</button>
-					<button type="button" class="pg360-ctrl-btn" data-pg360-action="toggle-play" title="<?php esc_attr_e( 'Play / Pause', 'pg360' ); ?>" aria-label="<?php esc_attr_e( 'Play / Pause', 'pg360' ); ?>">
+					<button type="button" class="pg360-ctrl-btn" data-pg360-action="toggle-play" title="<?php esc_attr_e( 'Play / Pause', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Play / Pause', 'pg-360-generator' ); ?>">
 						<svg class="pg360-icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
 						<svg class="pg360-icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
 					</button>
 					<?php if ( ! empty( $project['EnableZoom'] ) ) : ?>
-						<button type="button" class="pg360-ctrl-btn" data-pg360-action="zoom" title="<?php esc_attr_e( 'Toggle zoom', 'pg360' ); ?>" aria-label="<?php esc_attr_e( 'Toggle zoom', 'pg360' ); ?>">
+						<button type="button" class="pg360-ctrl-btn" data-pg360-action="zoom" title="<?php esc_attr_e( 'Toggle zoom', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Toggle zoom', 'pg-360-generator' ); ?>">
 							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="11" y1="8" x2="11" y2="14" /><line x1="8" y1="11" x2="14" y2="11" /></svg>
 						</button>
 					<?php endif; ?>
-					<button type="button" class="pg360-ctrl-btn" data-pg360-action="fullscreen" title="<?php esc_attr_e( 'Fullscreen', 'pg360' ); ?>" aria-label="<?php esc_attr_e( 'Fullscreen', 'pg360' ); ?>">
+					<button type="button" class="pg360-ctrl-btn" data-pg360-action="fullscreen" title="<?php esc_attr_e( 'Fullscreen', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Fullscreen', 'pg-360-generator' ); ?>">
 						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
 					</button>
-					<button type="button" class="pg360-ctrl-btn" data-pg360-action="next" title="<?php esc_attr_e( 'Next frame', 'pg360' ); ?>" aria-label="<?php esc_attr_e( 'Next frame', 'pg360' ); ?>">
+					<button type="button" class="pg360-ctrl-btn" data-pg360-action="next" title="<?php esc_attr_e( 'Next frame', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Next frame', 'pg-360-generator' ); ?>">
 						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6" /></svg>
 					</button>
 				</div>

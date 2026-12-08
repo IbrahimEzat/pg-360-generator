@@ -14,13 +14,6 @@ if ( ! defined( 'WPINC' ) ) {
 class Pg360_Admin {
 
 	/**
-	 * Plugin slug.
-	 *
-	 * @var string
-	 */
-	private $pg360_generator;
-
-	/**
 	 * Plugin version.
 	 *
 	 * @var string
@@ -30,11 +23,9 @@ class Pg360_Admin {
 	/**
 	 * Initialize class properties.
 	 *
-	 * @param string $pg360_generator Plugin slug.
 	 * @param string $pg360_version   Plugin version.
 	 */
-	public function __construct( $pg360_generator, $pg360_version ) {
-		$this->pg360_generator = $pg360_generator;
+	public function __construct( $pg360_version ) {
 		$this->pg360_version   = $pg360_version;
 	}
 
@@ -169,8 +160,8 @@ class Pg360_Admin {
 		$icon_url = PG360_PLUGIN_URL . 'images/PG20.png';
 
 		add_menu_page(
-			__( '360° Generator', 'pg360' ),
-			__( '360° Generator', 'pg360' ),
+			__( '360° Generator', 'pg-360-generator' ),
+			__( '360° Generator', 'pg-360-generator' ),
 			'upload_files',
 			'pg360-gallery',
 			array( $this, 'render_gallery_page' ),
@@ -180,8 +171,8 @@ class Pg360_Admin {
 
 		add_submenu_page(
 			'pg360-gallery',
-			__( '360° Gallery', 'pg360' ),
-			__( '360° Gallery', 'pg360' ),
+			__( '360° Gallery', 'pg-360-generator' ),
+			__( '360° Gallery', 'pg-360-generator' ),
 			'upload_files',
 			'pg360-gallery',
 			array( $this, 'render_gallery_page' )
@@ -189,8 +180,8 @@ class Pg360_Admin {
 
 		add_submenu_page(
 			'pg360-gallery',
-			__( 'Add New 360°', 'pg360' ),
-			__( 'Add New 360°', 'pg360' ),
+			__( 'Add New 360°', 'pg-360-generator' ),
+			__( 'Add New 360°', 'pg-360-generator' ),
 			'upload_files',
 			'pg360-new',
 			array( $this, 'render_new_page' )
@@ -198,8 +189,8 @@ class Pg360_Admin {
 
 		add_submenu_page(
 			'pg360-gallery',
-			__( '360° Settings', 'pg360' ),
-			__( 'Settings', 'pg360' ),
+			__( '360° Settings', 'pg-360-generator' ),
+			__( 'Settings', 'pg-360-generator' ),
 			'manage_options',
 			'pg360-settings',
 			array( $this, 'render_settings_page' )
@@ -207,8 +198,8 @@ class Pg360_Admin {
 
 		add_submenu_page(
 			'pg360-gallery',
-			__( 'Help & System Info', 'pg360' ),
-			__( 'Help / Docs', 'pg360' ),
+			__( 'Help & System Info', 'pg-360-generator' ),
+			__( 'Help / Docs', 'pg-360-generator' ),
 			'upload_files',
 			'pg360-help',
 			array( $this, 'render_help_page' )

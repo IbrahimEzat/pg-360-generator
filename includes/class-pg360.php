@@ -38,11 +38,10 @@ class Pg360 {
 	 * Initialize plugin dependencies and hooks.
 	 */
 	public function __construct() {
-		$this->pg360_generator_version = defined( 'PG360_VERSION' ) ? PG360_VERSION : '3.0.0';
+		$this->pg360_generator_version = PG360_VERSION;
 		$this->pg360_generator         = 'pg360';
 
 		$this->pg360_load_dependencies();
-		$this->pg360_set_locale();
 		$this->pg360_define_core_hooks();
 		$this->pg360_define_admin_hooks();
 		$this->pg360_define_public_hooks();
@@ -53,9 +52,10 @@ class Pg360 {
 	 */
 	private function pg360_load_dependencies() {
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-loader.php';
-		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-i18n.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-activator.php';
+		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-post-type.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-db.php';
+		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-migrator.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-renderer.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-rest.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-shortcode-button.php';
@@ -66,18 +66,13 @@ class Pg360 {
 	}
 
 	/**
-	 * Define internationalization hook.
-	 */
-	private function pg360_set_locale() {
-		$pg360_i18n = new Pg360_i18n();
-		$this->pg360_loader->add_action( 'plugins_loaded', $pg360_i18n, 'load_plugin_textdomain' );
-	}
-
-	/**
 	 * Register core hooks (DB upgrades, REST API, shortcodes, Gutenberg block).
 	 */
 	private function pg360_define_core_hooks() {
 		$this->pg360_loader->add_action( 'plugins_loaded', 'Pg360_Activator', 'maybe_upgrade' );
+		$this->pg360_loader->add_action( 'init', 'Pg360_Post_Type', 'register', 5 );
+		// Migrate 2.x/3.x data in time-boxed batches, after the post type exists.
+		$this->pg360_loader->add_action( 'init', 'Pg360_Migrator', 'maybe_run', 6 );
 
 		$rest = new Pg360_REST();
 		$this->pg360_loader->add_action( 'rest_api_init', $rest, 'register_routes' );
@@ -108,7 +103,7 @@ class Pg360 {
 	 * Register admin-area hooks.
 	 */
 	private function pg360_define_admin_hooks() {
-		$pg360_admin = new Pg360_Admin( $this->get_pg360_generator(), $this->get_pg360_generator_version() );
+		$pg360_admin = new Pg360_Admin( $this->get_pg360_generator_version() );
 
 		$this->pg360_loader->add_action( 'admin_enqueue_scripts', $pg360_admin, 'pg360_enqueue_styles' );
 		$this->pg360_loader->add_action( 'admin_enqueue_scripts', $pg360_admin, 'pg360_enqueue_scripts' );
@@ -120,7 +115,7 @@ class Pg360 {
 	 * Register public-facing hooks.
 	 */
 	private function pg360_define_public_hooks() {
-		$pg360_public = new Pg360_Public( $this->get_pg360_generator(), $this->get_pg360_generator_version() );
+		$pg360_public = new Pg360_Public( $this->get_pg360_generator_version() );
 
 		$this->pg360_loader->add_action( 'wp_enqueue_scripts', $pg360_public, 'pg360_register_assets' );
 	}
