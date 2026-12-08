@@ -137,7 +137,8 @@ class Pg360_Migrator {
 		// Frames.
 		$image_cols = self::columns( $tables['images'] );
 		$order      = in_array( 'SortOrder', $image_cols, true ) ? 'SortOrder ASC, ImageID ASC' : 'ImageID ASC';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// The table name comes from $wpdb->prefix and $order is one of two fixed strings.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$images = $wpdb->get_results(
 			$wpdb->prepare( "SELECT * FROM `{$tables['images']}` WHERE ProjectID = %d ORDER BY {$order}", $legacy_id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			ARRAY_A
@@ -385,14 +386,13 @@ class Pg360_Migrator {
 	private static function find_by_legacy_id( $legacy_id ) {
 		$found = get_posts(
 			array(
-				'post_type'        => Pg360_Post_Type::POST_TYPE,
-				'post_status'      => 'any',
-				'posts_per_page'   => 1,
-				'fields'           => 'ids',
-				'no_found_rows'    => true,
-				'suppress_filters' => true,
-				'meta_key'         => Pg360_DB::META_LEGACY_ID, // phpcs:ignore WordPress.DB.SlowDBQuery
-				'meta_value'       => (string) (int) $legacy_id, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'post_type'      => Pg360_Post_Type::POST_TYPE,
+				'post_status'    => 'any',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+				'meta_key'       => Pg360_DB::META_LEGACY_ID, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_value'     => (string) (int) $legacy_id, // phpcs:ignore WordPress.DB.SlowDBQuery
 			)
 		);
 		return $found ? (int) $found[0] : 0;

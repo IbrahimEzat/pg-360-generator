@@ -74,51 +74,54 @@ class Pg360_Patterns {
 		$feature_thr = esc_html__( 'Two-year warranty', 'pg-360-generator' );
 		$button      = esc_html__( 'Shop now', 'pg-360-generator' );
 
-		return <<<HTML
-<!-- wp:group {"align":"wide","layout":{"type":"constrained"},"style":{"spacing":{"padding":{"top":"var:preset|spacing|50","bottom":"var:preset|spacing|50"}}}} -->
-<div class="wp-block-group alignwide" style="padding-top:var(--wp--preset--spacing--50);padding-bottom:var(--wp--preset--spacing--50)">
-<!-- wp:columns {"verticalAlignment":"center","align":"wide"} -->
-<div class="wp-block-columns alignwide are-vertically-aligned-center">
-<!-- wp:column {"verticalAlignment":"center","width":"58%"} -->
-<div class="wp-block-column is-vertically-aligned-center" style="flex-basis:58%">
-<!-- wp:pg360/viewer {"variation":"spin"} /-->
-</div>
-<!-- /wp:column -->
-<!-- wp:column {"verticalAlignment":"center","width":"42%"} -->
-<div class="wp-block-column is-vertically-aligned-center" style="flex-basis:42%">
-<!-- wp:heading -->
-<h2 class="wp-block-heading">{$heading}</h2>
-<!-- /wp:heading -->
-<!-- wp:paragraph -->
-<p>{$text}</p>
-<!-- /wp:paragraph -->
-<!-- wp:list -->
-<ul class="wp-block-list">
-<!-- wp:list-item -->
-<li>{$feature_one}</li>
-<!-- /wp:list-item -->
-<!-- wp:list-item -->
-<li>{$feature_two}</li>
-<!-- /wp:list-item -->
-<!-- wp:list-item -->
-<li>{$feature_thr}</li>
-<!-- /wp:list-item -->
-</ul>
-<!-- /wp:list -->
-<!-- wp:buttons -->
-<div class="wp-block-buttons">
-<!-- wp:button -->
-<div class="wp-block-button"><a class="wp-block-button__link wp-element-button">{$button}</a></div>
-<!-- /wp:button -->
-</div>
-<!-- /wp:buttons -->
-</div>
-<!-- /wp:column -->
-</div>
-<!-- /wp:columns -->
-</div>
-<!-- /wp:group -->
-HTML;
+		return implode(
+			"\n",
+			array(
+				'<!-- wp:group {"align":"wide","layout":{"type":"constrained"},"style":{"spacing":{"padding":{"top":"var:preset|spacing|50","bottom":"var:preset|spacing|50"}}}} -->',
+				'<div class="wp-block-group alignwide" style="padding-top:var(--wp--preset--spacing--50);padding-bottom:var(--wp--preset--spacing--50)">',
+				'<!-- wp:columns {"verticalAlignment":"center","align":"wide"} -->',
+				'<div class="wp-block-columns alignwide are-vertically-aligned-center">',
+				'<!-- wp:column {"verticalAlignment":"center","width":"58%"} -->',
+				'<div class="wp-block-column is-vertically-aligned-center" style="flex-basis:58%">',
+				'<!-- wp:pg360/viewer {"variation":"spin"} /-->',
+				'</div>',
+				'<!-- /wp:column -->',
+				'<!-- wp:column {"verticalAlignment":"center","width":"42%"} -->',
+				'<div class="wp-block-column is-vertically-aligned-center" style="flex-basis:42%">',
+				'<!-- wp:heading -->',
+				'<h2 class="wp-block-heading">' . $heading . '</h2>',
+				'<!-- /wp:heading -->',
+				'<!-- wp:paragraph -->',
+				'<p>' . $text . '</p>',
+				'<!-- /wp:paragraph -->',
+				'<!-- wp:list -->',
+				'<ul class="wp-block-list">',
+				'<!-- wp:list-item -->',
+				'<li>' . $feature_one . '</li>',
+				'<!-- /wp:list-item -->',
+				'<!-- wp:list-item -->',
+				'<li>' . $feature_two . '</li>',
+				'<!-- /wp:list-item -->',
+				'<!-- wp:list-item -->',
+				'<li>' . $feature_thr . '</li>',
+				'<!-- /wp:list-item -->',
+				'</ul>',
+				'<!-- /wp:list -->',
+				'<!-- wp:buttons -->',
+				'<div class="wp-block-buttons">',
+				'<!-- wp:button -->',
+				'<div class="wp-block-button"><a class="wp-block-button__link wp-element-button">' . $button . '</a></div>',
+				'<!-- /wp:button -->',
+				'</div>',
+				'<!-- /wp:buttons -->',
+				'</div>',
+				'<!-- /wp:column -->',
+				'</div>',
+				'<!-- /wp:columns -->',
+				'</div>',
+				'<!-- /wp:group -->',
+			)
+		);
 	}
 
 	/**
@@ -130,18 +133,21 @@ HTML;
 		$heading = esc_html__( 'Take the virtual tour', 'pg-360-generator' );
 		$text    = esc_html__( 'Drag to look around. Use the full-screen button for the best view.', 'pg-360-generator' );
 
-		return <<<HTML
-<!-- wp:group {"align":"full","layout":{"type":"constrained"},"style":{"spacing":{"padding":{"top":"var:preset|spacing|50","bottom":"var:preset|spacing|50"}}}} -->
-<div class="wp-block-group alignfull" style="padding-top:var(--wp--preset--spacing--50);padding-bottom:var(--wp--preset--spacing--50)">
-<!-- wp:heading {"textAlign":"center"} -->
-<h2 class="wp-block-heading has-text-align-center">{$heading}</h2>
-<!-- /wp:heading -->
-<!-- wp:paragraph {"align":"center"} -->
-<p class="has-text-align-center">{$text}</p>
-<!-- /wp:paragraph -->
-<!-- wp:pg360/viewer {"variation":"panorama","aspectRatio":"21/9","align":"wide"} /-->
-</div>
-<!-- /wp:group -->
-HTML;
+		return implode(
+			"\n",
+			array(
+				'<!-- wp:group {"align":"full","layout":{"type":"constrained"},"style":{"spacing":{"padding":{"top":"var:preset|spacing|50","bottom":"var:preset|spacing|50"}}}} -->',
+				'<div class="wp-block-group alignfull" style="padding-top:var(--wp--preset--spacing--50);padding-bottom:var(--wp--preset--spacing--50)">',
+				'<!-- wp:heading {"textAlign":"center"} -->',
+				'<h2 class="wp-block-heading has-text-align-center">' . $heading . '</h2>',
+				'<!-- /wp:heading -->',
+				'<!-- wp:paragraph {"align":"center"} -->',
+				'<p class="has-text-align-center">' . $text . '</p>',
+				'<!-- /wp:paragraph -->',
+				'<!-- wp:pg360/viewer {"variation":"panorama","aspectRatio":"21/9","align":"wide"} /-->',
+				'</div>',
+				'<!-- /wp:group -->',
+			)
+		);
 	}
 }

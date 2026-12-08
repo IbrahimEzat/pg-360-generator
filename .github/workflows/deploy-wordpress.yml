@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Plugin version to deploy (e.g. 3.0.0)'
+        description: 'Plugin version to deploy (e.g. 4.0.0)'
         required: true
-        default: '3.0.0'
+        default: '4.0.0'
         type: string
   push:
     tags:
@@ -20,10 +20,38 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # build/ is not in git: compile the admin app and the block first.
+      # The deploy action copies the working tree (minus .distignore), so the
+      # fresh build/ folder is included in the release.
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+          test -f build/admin/index.js
+          test -f build/blocks/viewer/block.json
+
+      - name: Work out the version
+        id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          version="${INPUT_VERSION:-$GITHUB_REF_NAME}"
+          version="${version#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # The plugin header and readme must already say this version.
+          grep -Eq "^ \* Version: +${version}$" pg360.php
+          grep -Eq "^Stable tag: ${version}$" readme.txt
+
       - name: WordPress Plugin Deploy
         uses: 10up/action-wordpress-plugin-deploy@stable
         env:
           SLUG: pg-360-generator
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
-          VERSION: ${{ github.event.inputs.version || github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}

@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Turn a set of product photos into an interactive 360° spin that shoppers can drag, zoom and explore.</strong><br>
-  Multi-row 3D views · Panoramas · Clickable hotspots · Block &amp; shortcode · No jQuery
+  Multi-row 3D views · Panoramas · Drag-and-drop hotspots · Live editor · Block · WooCommerce gallery · No jQuery
 </p>
 
 <p align="center">
@@ -60,25 +60,33 @@ A flat product photo shows one side. A 360° view lets customers **turn the prod
 - 💤 **Click-to-load mode** that defers the download until the visitor asks for it.
 - 🧩 **Only loads where it's used.** Scripts and styles are added only to pages that contain a viewer.
 
+### Editor
+- 👀 **One screen with a live preview:** the preview is the real viewer, updated as you change settings, before you save.
+- 📤 **Drop photos onto the editor:** parallel uploads with progress and retry for each file, or pick from the Media Library.
+- 🔢 **Ordering:** natural file-name sort (`1, 2, 10`), drag-to-reorder, keyboard reordering (Alt + arrows), and row detection from names like `row2_frame05.jpg`.
+- 📍 **Drag-and-drop hotspots:** click the preview to place a pin, drag it to move it, and show it on one frame, a range of frames, or every frame. Six icons.
+- ↩️ **Undo / redo**, Ctrl+S, and a warning before leaving with unsaved changes.
+- 🗂️ **Projects list:** grid or table, search, type filter, duplicate, bulk delete, and a first-run wizard.
+
 ### Content & branding
-- 📍 **HotSpots Studio:** rotate to any frame, click the image to drop a pin, and attach a title, description and link.
 - 🎨 **Color filters:** 7 one-click presets, or fine-tune brightness, contrast, saturation, grayscale, sepia and opacity.
 - 💧 **Watermarks:** text, color, size, position, opacity and angle.
 - 🏷️ **E-commerce touches:** sale badge, hover overlay text, optional right-click protection.
 - 🎛️ **Global styling** for the control bar, loading bar, hint badge and hotspot cards.
 
-### Workflow
-- 📤 **Drag & drop upload** straight into the WordPress Media Library, or pick existing images.
-- 🔢 **Natural filename sorting** (`1, 2, 10` rather than `1, 10, 2`), reverse order, and drag-to-reorder frames.
-- 🧱 **Native block** (`360° Generator Viewer`) plus a **Classic Editor "Add 360°" button**.
-- ♻️ **Backward compatible:** shortcodes from version 2.x keep working.
+### Embedding
+- 🧱 **360° View block** with the real viewer in the editor, a searchable picker with thumbnails, and "Create from images" without leaving the post. Spin / 3D / Panorama variations, aspect ratio and auto-rotate in the toolbar, spacing, border and shadow.
+- 🧩 **Block patterns:** "Product showcase with 360° spin" and "Virtual tour section".
+- 🛒 **WooCommerce:** show a view as the first product-gallery slide, or behind a "360° view" button with a lightbox. HPOS and Cart/Checkout block compatible.
+- 🔤 **Shortcode** and a **Classic Editor "Add 360°" button**.
+- ♻️ **Backward compatible:** blocks and `[prodgraphy-*]` shortcodes from versions 2.x and 3.x keep working; 3.x data is migrated automatically.
 
 ## 📦 Quick start
 
 ```text
 1. Plugins → Add New → search "360° Generator" → Install → Activate
-2. 360° Generator → Add New 360° → drop your photos → Sort A→Z → Create
-3. Edit any post or page → add the "360° Generator Viewer" block → pick your project
+2. 360° Generator → Add New 360° → choose a type → drop your photos → Create
+3. Edit any post or page → add the "360° View" block → pick your view (or create one right there)
 ```
 
 > [!TIP]
@@ -86,32 +94,38 @@ A flat product photo shows one side. A 360° view lets customers **turn the prod
 
 ```mermaid
 flowchart LR
-    A[📷 Photos] --> B[Add New 360°<br/>upload &amp; sort]
-    B --> C[Gallery<br/>options · filters · hotspots]
-    C --> D{Embed}
+    A[📷 Photos] --> B[Editor<br/>live preview · hotspots]
+    A --> E
+    B --> D{Embed}
     D --> E[🧱 Block]
     D --> F["[pg360 id=&quot;1&quot;]"]
+    D --> W[🛒 WooCommerce gallery]
     E --> G[🌐 Interactive viewer]
     F --> G
+    W --> G
 ```
 
 ## 🧱 Embedding
 
 ### Block Editor
-Add the **360° Generator Viewer** block, choose a project, and set:
+Add the **360° View** block (or one of its variations: *360° Product Spin*, *3D Object*, *360° Panorama*). Pick a view from the list, or switch to **Create from images** and upload photos right there. The viewer runs live in the editor.
 
-| Setting | Description |
-|---|---|
-| 360° Project | The project to display |
-| Display Width | 20–100% of the content width |
-| Auto-Rotate on Load | *Use project setting* (default), *Always on* or *Off* |
-| Alignment | Wide or full width |
+| Setting | Where | Description |
+|---|---|---|
+| View | Placeholder, toolbar **Replace** | The 360° view to show |
+| Aspect ratio | Toolbar, sidebar | Original, 1:1, 4:3, 3:2, 16:9 or 21:9 |
+| Turn automatically | Toolbar, sidebar | *Use the project setting* (default), *On* or *Off* |
+| Width | Sidebar | 20–100% |
+| Alignment, spacing, border, shadow | Toolbar, Styles | Core block supports |
+
+### WooCommerce
+Edit a product and choose a view in the **360° view** box. Pick **First image of the product gallery** or **"360°" button that opens it in a lightbox**. The settings are stored in the `_pg360_project_id` and `_pg360_display` product meta, which are also available in the REST API. Turn the module off with `add_filter( 'pg360_woocommerce_enabled', '__return_false' );`.
 
 ### Shortcode
 
 ```text
 [pg360 id="12"]
-[pg360 id="12" width="80" autoplay="false" align="wide"]
+[pg360 id="12" width="80" autoplay="false" align="wide" ratio="16/9"]
 [pg360 name="running-shoe"]
 ```
 
@@ -122,8 +136,9 @@ Add the **360° Generator Viewer** block, choose a project, and set:
 | `width` | project setting | Width in percent (10–100) |
 | `autoplay` | project setting | `true` / `false` |
 | `align` | – | `wide`, `full`, `left`, `right`, `center` |
+| `ratio` | photos' shape | Aspect ratio such as `1/1`, `4/3`, `16/9` |
 
-Shortcodes from version 2.x, such as `[prodgraphy-ProjectName]`, still render.
+Shortcodes from version 2.x, such as `[prodgraphy-ProjectName]`, still render. They are registered only when the content being rendered uses them. To render them in custom fields, run the text through `apply_filters( 'pg360_prepare_legacy_shortcodes', $text )` before `do_shortcode()`.
 
 ## 🛠️ For developers
 
@@ -165,6 +180,8 @@ Other events: `pg360:ready` (`{ mode, frames }`) and `pg360:zoom` (`{ scale }`).
 | `POST` / `DELETE` | `/projects/{id}/annotations` | project owner, or `edit_others_posts` |
 | `DELETE` | `/annotations/{id}` | project owner, or `edit_others_posts` |
 | `POST` | `/upload` | `upload_files` |
+| `POST` | `/projects/{id}/duplicate` | `upload_files` |
+| `POST` | `/preview` | `edit_posts` (unsaved drafts: `upload_files`) |
 | `POST` | `/settings/restore` | `manage_options` |
 
 All requests need a REST nonce (`X-WP-Nonce`) or another authentication method.
@@ -191,7 +208,12 @@ pg-360-generator/
 <details>
 <summary><strong>Releasing</strong></summary>
 
-Pushing a tag such as `v3.0.1` runs [`.github/workflows/deploy-wordpress.yml`](.github/workflows/deploy-wordpress.yml). It publishes the plugin and the `.wordpress-org/` assets to the WordPress.org SVN repository. The workflow can also be started manually from the Actions tab.
+1. Set the version in `pg360.php` (header and `PG360_VERSION`), `package.json`, and `Stable tag` in `readme.txt`, and add a changelog entry.
+2. Push a tag such as `v4.0.0`. This runs [`.github/workflows/deploy-wordpress.yml`](.github/workflows/deploy-wordpress.yml), which builds the JavaScript (`npm ci && npm run build`), checks that the tag matches the plugin header and readme, and publishes the plugin (minus `.distignore`) and the `.wordpress-org/` assets, including the Playground blueprint, to the WordPress.org SVN repository.
+
+The workflow can also be started manually from the Actions tab.
+
+**Local development:** `composer install && npm install`, then `npm run build` (or `npm start` while working on the admin app). `build/` is not committed. Checks: `composer lint`, `composer analyse`, `npm run lint:js`, and `php tests/smoke/data-layer.php .`.
 </details>
 
 ## 🧭 Roadmap

@@ -223,14 +223,13 @@ class Pg360_DB {
 		}
 		$found = get_posts(
 			array(
-				'post_type'        => Pg360_Post_Type::POST_TYPE,
-				'post_status'      => 'publish',
-				'posts_per_page'   => 1,
-				'fields'           => 'ids',
-				'no_found_rows'    => true,
-				'suppress_filters' => true,
-				'meta_key'         => self::META_LEGACY_ID, // phpcs:ignore WordPress.DB.SlowDBQuery
-				'meta_value'       => (string) $id, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'post_type'      => Pg360_Post_Type::POST_TYPE,
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+				'meta_key'       => self::META_LEGACY_ID, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_value'     => (string) $id, // phpcs:ignore WordPress.DB.SlowDBQuery
 			)
 		);
 		return $found ? (int) $found[0] : 0;
@@ -244,13 +243,12 @@ class Pg360_DB {
 	public static function get_all_projects() {
 		$posts = get_posts(
 			array(
-				'post_type'        => Pg360_Post_Type::POST_TYPE,
-				'post_status'      => 'publish',
-				'posts_per_page'   => -1,
-				'orderby'          => 'date',
-				'order'            => 'DESC',
-				'no_found_rows'    => true,
-				'suppress_filters' => true,
+				'post_type'      => Pg360_Post_Type::POST_TYPE,
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				'orderby'        => 'date',
+				'order'          => 'DESC',
+				'no_found_rows'  => true,
 			)
 		);
 
@@ -303,12 +301,11 @@ class Pg360_DB {
 		}
 
 		$base = array(
-			'post_type'        => Pg360_Post_Type::POST_TYPE,
-			'post_status'      => 'publish',
-			'posts_per_page'   => 1,
-			'fields'           => 'ids',
-			'no_found_rows'    => true,
-			'suppress_filters' => true,
+			'post_type'      => Pg360_Post_Type::POST_TYPE,
+			'post_status'    => 'publish',
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
 		);
 
 		$found = get_posts( $base + array( 'title' => $identifier ) );

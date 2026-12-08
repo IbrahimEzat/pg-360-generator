@@ -10,7 +10,7 @@
  * Plugin Name:       360° Generator
  * Plugin URI:        https://wordpress.org/plugins/pg-360-generator/
  * Description:       Create interactive 360° product spins, multi-row 3D views, and stitched panoramas with hotspots, filters, watermarks, and Gutenberg block support.
- * Version:           4.0.0-dev
+ * Version:           4.0.0
  * Requires at least: 6.7
  * Requires PHP:      8.1
  * Author:            Ibrahim Ezzat (ProdGraphy)
@@ -35,7 +35,7 @@ if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
 	return;
 }
 
-define( 'PG360_VERSION', '4.0.0-dev' );
+define( 'PG360_VERSION', '4.0.0' );
 define( 'PG360_DB_VERSION', '4.0.0' );
 define( 'PG_360_GENERATOR_VERSION', PG360_VERSION );
 define( 'PG360_PLUGIN_FILE', __FILE__ );
@@ -45,7 +45,7 @@ define( 'PG360_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 /**
  * Run during plugin activation.
  */
-function activate_pg360() {
+function pg360_activate_plugin() {
 	require_once PG360_PLUGIN_DIR . 'includes/class-pg360-activator.php';
 	Pg360_Activator::pg360_activate();
 }
@@ -53,13 +53,13 @@ function activate_pg360() {
 /**
  * Run during plugin deactivation.
  */
-function deactivate_pg360() {
+function pg360_deactivate_plugin() {
 	require_once PG360_PLUGIN_DIR . 'includes/class-pg360-deactivator.php';
 	Pg360_Deactivator::pg360_deactivate();
 }
 
-register_activation_hook( __FILE__, 'activate_pg360' );
-register_deactivation_hook( __FILE__, 'deactivate_pg360' );
+register_activation_hook( __FILE__, 'pg360_activate_plugin' );
+register_deactivation_hook( __FILE__, 'pg360_deactivate_plugin' );
 
 require PG360_PLUGIN_DIR . 'includes/class-pg360.php';
 
@@ -68,8 +68,8 @@ require PG360_PLUGIN_DIR . 'includes/class-pg360.php';
  *
  * @since 1.0.0
  */
-function run_pg360() {
+function pg360_run() {
 	$plugin = new Pg360();
 	$plugin->run();
 }
-run_pg360();
+pg360_run();

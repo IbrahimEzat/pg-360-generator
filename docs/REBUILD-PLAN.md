@@ -174,6 +174,9 @@ The custom tables stay read-only for one major version and are dropped in v5.
 - A **wp.org Playground Blueprint** so visitors can try the plugin live from the plugin page.
 
 ### Phase 5: Release v4.0.0
+
+> **Status (Dec 2026): released as 4.0.0.** Readme, changelog and upgrade notice rewritten; the deploy workflow builds the JavaScript and checks the tag against the plugin header before publishing to SVN; the Playground blueprint ships in `.wordpress-org/blueprints/`. The release package passed Plugin Check with no errors, and the migration was tested on a real 3.0.1 install (WordPress 7.1). There was no public beta, and the plugin directory has no screenshots yet; both are follow-ups.
+
 - Readme overhaul: a clear short description, FAQ, 6–8 screenshots, a banner and icon in `.wordpress-org/`, Upgrade Notice (migration, PHP 8.1 minimum), and changelog.
 - Beta via a GitHub pre-release and a call for testers on the support forum. Run the migration test suite against real v2 and v3 database dumps.
 - Deploy with the existing SVN workflow by tagging `v4.0.0`. Add `.wordpress-org/` assets sync to the workflow, and add `docs/`, `tests/`, `node_modules/`, `src/`, and dev configs to `.distignore`.
