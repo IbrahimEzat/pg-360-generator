@@ -71,6 +71,12 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci && npm run build
+      # Check what ships: the working tree minus .distignore, as the deploy does.
+      - name: Assemble the release package
+        run: |
+          mkdir -p dist/pg-360-generator
+          rsync -a --exclude-from=.distignore --exclude=dist ./ dist/pg-360-generator/
       - uses: wordpress/plugin-check-action@v1
         with:
-          exclude-directories: 'docs,tests,.wordpress-org,src,node_modules'
+          build-dir: dist/pg-360-generator
+          slug: pg-360-generator
