@@ -31,6 +31,7 @@ import {
 
 import * as api from '../api';
 import { config, modeLabel, resolveMode, shortcodeFor } from '../utils';
+import Logo from './Logo';
 
 const PER_PAGE = 24;
 
@@ -389,14 +390,17 @@ export default function ProjectsList( { navigate } ) {
 
 	const header = (
 		<div className="pg360-header">
-			<div>
-				<h1>{ __( '360° Views', 'pg-360-generator' ) }</h1>
-				<p className="pg360-header-sub">
-					{ __(
-						'Product spins, 3D objects and panoramas for your pages and products.',
-						'pg-360-generator'
-					) }
-				</p>
+			<div className="pg360-header-title">
+				<Logo />
+				<div>
+					<h1>{ __( '360° Views', 'pg-360-generator' ) }</h1>
+					<p className="pg360-header-sub">
+						{ __(
+							'Product spins, 3D objects and panoramas for your pages and products.',
+							'pg-360-generator'
+						) }
+					</p>
+				</div>
 			</div>
 			<Button
 				variant="primary"

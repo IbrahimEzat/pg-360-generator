@@ -52,6 +52,19 @@ $radius: 8px;
 	}
 }
 
+.pg360-header-title {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
+.pg360-logo {
+	flex: none;
+	display: block;
+	border-radius: 10px;
+	box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+}
+
 .pg360-header-sub {
 	margin: 0;
 	color: $muted;

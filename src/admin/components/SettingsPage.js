@@ -20,6 +20,7 @@ import { arrowLeft } from '@wordpress/icons';
 import * as api from '../api';
 import { config } from '../utils';
 import { ColorControl, Toggle } from './controls';
+import Logo from './Logo';
 
 const SECTIONS = {
 	defaults: [
@@ -324,14 +325,17 @@ export default function SettingsPage( { navigate } ) {
 	return (
 		<div className="pg360-settings">
 			<div className="pg360-header">
-				<div>
-					<h1>{ __( '360° Settings', 'pg-360-generator' ) }</h1>
-					<p className="pg360-header-sub">
-						{ __(
-							'Defaults for new views, and the look of every view on your site.',
-							'pg-360-generator'
-						) }
-					</p>
+				<div className="pg360-header-title">
+					<Logo />
+					<div>
+						<h1>{ __( '360° Settings', 'pg-360-generator' ) }</h1>
+						<p className="pg360-header-sub">
+							{ __(
+								'Defaults for new views, and the look of every view on your site.',
+								'pg-360-generator'
+							) }
+						</p>
+					</div>
 				</div>
 				<div className="pg360-header-actions">
 					<Button

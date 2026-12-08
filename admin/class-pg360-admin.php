@@ -182,6 +182,20 @@ class Pg360_Admin {
 	}
 
 	/**
+	 * Admin menu icon: the logo (cube on a turntable orbit) as a one-colour SVG.
+	 *
+	 * Passed as a base64 data URI so WordPress repaints it in the user's admin
+	 * colour scheme. Fills only: WordPress does not repaint strokes.
+	 *
+	 * @return string
+	 */
+	public static function menu_icon() {
+		$svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20"><path fill="black" fill-opacity="0.45" d="M1.03 11.65 L1.63 11.1 L2.42 10.6 L3.4 10.15 L4.52 9.76 L5.78 9.46 L7.13 9.23 L8.55 9.1 L10 9.05 L11.45 9.1 L12.87 9.23 L14.22 9.46 L15.48 9.76 L16.6 10.15 L17.58 10.6 L18.37 11.1 L18.97 11.65 L17.75 12.09 L17.23 11.73 L16.55 11.39 L15.7 11.09 L14.73 10.83 L13.65 10.62 L12.48 10.47 L11.26 10.38 L10 10.35 L8.74 10.38 L7.52 10.47 L6.35 10.62 L5.27 10.83 L4.3 11.09 L3.45 11.39 L2.77 11.73 L2.25 12.09 Z"/><path fill="black" d="M10 1.4 L15.4 4.4 L10 7.4 L4.6 4.4 Z"/><path fill="black" fill-opacity="0.75" d="M4.6 4.4 L10 7.4 L10 13.4 L4.6 10.4 Z"/><path fill="black" fill-opacity="0.55" d="M10 7.4 L15.4 4.4 L15.4 10.4 L10 13.4 Z"/><path fill="black" d="M19.55 13.71 L19.35 14.09 L19.07 14.46 L18.7 14.81 L18.26 15.15 L17.74 15.47 L17.15 15.77 L16.5 16.04 L15.79 16.29 L15.03 16.51 L14.23 16.69 L13.38 16.84 L12.51 16.96 L11.61 17.04 L10.7 17.09 L9.79 17.1 L8.87 17.07 L7.97 17.01 L7.08 16.91 L6.22 16.78 L5.4 16.61 L4.61 16.41 L3.87 16.18 L3.19 15.92 L2.57 15.64 L3.8 14.61 L4.31 14.78 L4.88 14.94 L5.5 15.08 L6.16 15.2 L6.85 15.3 L7.56 15.38 L8.3 15.44 L9.06 15.48 L9.82 15.5 L10.59 15.49 L11.35 15.47 L12.1 15.41 L12.83 15.34 L13.53 15.25 L14.2 15.14 L14.84 15.01 L15.43 14.86 L15.97 14.69 L16.46 14.51 L16.89 14.31 L17.26 14.11 L17.57 13.89 L17.81 13.66 L17.98 13.43 Z"/><path fill="black" d="M0.1 13.66 L5.69 13.99 L3.89 17.79 Z"/></svg>';
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Data URI for the menu icon, as add_menu_page() expects.
+		return 'data:image/svg+xml;base64,' . base64_encode( $svg );
+	}
+
+	/**
 	 * Register Admin Menu and Submenus.
 	 */
 	public function pg360_menu() {
@@ -191,7 +205,7 @@ class Pg360_Admin {
 			'upload_files',
 			'pg360-gallery',
 			array( $this, 'render_app' ),
-			PG360_PLUGIN_URL . 'images/PG20.png',
+			self::menu_icon(),
 			25
 		);
 
