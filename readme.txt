@@ -1,6 +1,6 @@
 === 360° Generator ===
 Contributors: ibrahimezzat
-Tags: 360 generator, 360 spin, 3d product view, panorama, hotspots, gutenberg block
+Tags: 360 generator, 360 spin, 3d product view, panorama, hotspots
 Requires at least: 6.2
 Tested up to: 7.1.5
 Stable tag: 3.0.0
