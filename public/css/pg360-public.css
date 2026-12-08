@@ -450,3 +450,125 @@
 		animation-duration: 0.01ms !important;
 	}
 }
+
+/* ---------- Block ---------- */
+
+.pg360-block > .pg360-wrapper {
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.pg360-block.alignleft,
+.pg360-block.alignright {
+	max-width: 50%;
+}
+
+/* ---------- WooCommerce ---------- */
+
+.pg360-wc-slide .pg360-wrapper {
+	width: 100% !important;
+	margin: 0;
+}
+
+/* Keep the badge clear of the gallery's zoom button. */
+.pg360-wc-slide .pg360-sale-right {
+	top: 56px;
+}
+
+.woocommerce-product-gallery .flex-control-thumbs li.pg360-wc-thumb {
+	position: relative;
+}
+
+.woocommerce-product-gallery .flex-control-thumbs li.pg360-wc-thumb::after {
+	content: attr(data-pg360-label);
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	padding: 2px 6px;
+	border-radius: 999px;
+	background: rgba(15, 23, 42, 0.8);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.4;
+	pointer-events: none;
+}
+
+.pg360-wc-open {
+	position: absolute;
+	left: 12px;
+	bottom: 12px;
+	z-index: 9;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 14px;
+	border: 0;
+	border-radius: 999px;
+	background: rgba(15, 23, 42, 0.85);
+	color: #fff;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.pg360-wc-open[hidden] {
+	display: none;
+}
+
+.pg360-wc-open:hover,
+.pg360-wc-open:focus-visible {
+	background: #0f172a;
+}
+
+.pg360-wc-open:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 2px;
+}
+
+.pg360-wc-dialog {
+	width: min(960px, calc(100vw - 32px));
+	max-height: calc(100vh - 32px);
+	padding: 40px 16px 16px;
+	border: 0;
+	border-radius: 8px;
+	background: #fff;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.pg360-wc-dialog::backdrop {
+	background: rgba(15, 23, 42, 0.7);
+}
+
+.pg360-wc-dialog .pg360-wrapper {
+	width: 100% !important;
+	margin: 0;
+}
+
+.pg360-wc-dialog .pg360-stage {
+	max-height: calc(100vh - 160px);
+}
+
+.pg360-wc-close {
+	position: absolute;
+	top: 6px;
+	right: 8px;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: #1e293b;
+	font-size: 26px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.pg360-wc-close:hover,
+.pg360-wc-close:focus-visible {
+	background: #f1f5f9;
+}

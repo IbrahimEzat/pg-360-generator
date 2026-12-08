@@ -60,6 +60,8 @@ class Pg360 {
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-renderer.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-rest.php';
 		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-shortcode-button.php';
+		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-patterns.php';
+		require_once PG360_PLUGIN_DIR . 'includes/class-pg360-woocommerce.php';
 		require_once PG360_PLUGIN_DIR . 'admin/class-pg360-admin.php';
 		require_once PG360_PLUGIN_DIR . 'public/class-pg360-public.php';
 
@@ -85,20 +87,37 @@ class Pg360 {
 		$this->pg360_loader->add_action( 'wp_enqueue_media', $shortcode_handler, 'pg360_enqueue_shortcode_scripts' );
 
 		$this->pg360_loader->add_action( 'init', $this, 'register_blocks' );
+		$this->pg360_loader->add_action( 'init', 'Pg360_Patterns', 'register', 20 );
+
+		// WooCommerce: feature compatibility must be declared before WooCommerce initialises.
+		$this->pg360_loader->add_action( 'before_woocommerce_init', 'Pg360_WooCommerce', 'declare_compatibility' );
+		$this->pg360_loader->add_action( 'plugins_loaded', 'Pg360_WooCommerce', 'init', 20 );
 	}
 
 	/**
-	 * Register Gutenberg block.
+	 * Register the 360° View block from the build folder.
 	 */
 	public function register_blocks() {
-		if ( ! function_exists( 'register_block_type' ) ) {
+		$block_dir = PG360_PLUGIN_DIR . 'build/blocks/viewer';
+		if ( ! file_exists( $block_dir . '/block.json' ) ) {
 			return;
 		}
 
-		$block_dir = PG360_PLUGIN_DIR . 'blocks/pg360-viewer';
-		if ( file_exists( $block_dir . '/block.json' ) ) {
-			register_block_type( $block_dir );
+		$block = register_block_type( $block_dir );
+		if ( ! $block || empty( $block->editor_script_handles ) ) {
+			return;
 		}
+
+		$data = array(
+			'editUrl'   => admin_url( 'admin.php?page=pg360-gallery&project=' ),
+			'newUrl'    => admin_url( 'admin.php?page=pg360-new' ),
+			'canCreate' => is_user_logged_in() && current_user_can( 'upload_files' ),
+		);
+		wp_add_inline_script(
+			$block->editor_script_handles[0],
+			'window.pg360Block = ' . wp_json_encode( $data ) . ';',
+			'before'
+		);
 	}
 
 	/**
@@ -119,7 +138,8 @@ class Pg360 {
 	private function pg360_define_public_hooks() {
 		$pg360_public = new Pg360_Public( $this->get_pg360_generator_version() );
 
-		$this->pg360_loader->add_action( 'wp_enqueue_scripts', $pg360_public, 'pg360_register_assets' );
+		// Registered on init so the block editor canvas can load the viewer too.
+		$this->pg360_loader->add_action( 'init', $pg360_public, 'pg360_register_assets', 5 );
 	}
 
 	/**

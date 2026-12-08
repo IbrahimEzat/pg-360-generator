@@ -243,6 +243,7 @@ $radius: 8px;
 }
 
 .pg360-table {
+
 	.check-column {
 		width: 40px;
 	}
@@ -812,6 +813,7 @@ $radius: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+
 	.pg360-app * {
 		transition: none !important;
 	}

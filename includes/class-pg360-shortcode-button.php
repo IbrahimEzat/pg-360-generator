@@ -14,21 +14,77 @@ if ( ! defined( 'WPINC' ) ) {
 class pg360_gallery_shortcode_button {
 
 	/**
-	 * Register universal [pg360] shortcode and cached legacy [prodgraphy-*] shortcodes.
+	 * Filters whose content may hold legacy `[prodgraphy-*]` shortcodes.
+	 *
+	 * @var string[]
+	 */
+	const LEGACY_CONTENT_FILTERS = array( 'the_content', 'widget_text_content', 'widget_block_content', 'woocommerce_short_description' );
+
+	/**
+	 * Register the [pg360] shortcode.
+	 *
+	 * Legacy `[prodgraphy-*]` tags from 2.x/3.x are not registered up front
+	 * (that cost one shortcode per project on every request). They are
+	 * registered on demand, just before content that uses them is parsed.
 	 */
 	public function register_shortcodes() {
 		add_shortcode( 'pg360', array( $this, 'render_modern_shortcode' ) );
 
-		$map = Pg360_DB::get_shortcode_map();
-		foreach ( $map as $tag => $project_id ) {
+		foreach ( self::LEGACY_CONTENT_FILTERS as $filter ) {
+			// Before do_shortcode() (priority 11) and do_blocks() (priority 9).
+			add_filter( $filter, array( $this, 'prepare_legacy_shortcodes' ), 8 );
+		}
+		add_filter( 'pg360_prepare_legacy_shortcodes', array( $this, 'prepare_legacy_shortcodes' ) );
+	}
+
+	/**
+	 * Register the legacy shortcode tags that appear in a piece of content.
+	 *
+	 * Also usable by themes before calling do_shortcode() on custom fields:
+	 * `apply_filters( 'pg360_prepare_legacy_shortcodes', $text )`.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param mixed $content Content.
+	 * @return mixed The content, unchanged.
+	 */
+	public function prepare_legacy_shortcodes( $content ) {
+		if ( ! is_string( $content ) ) {
+			return $content;
+		}
+		foreach ( self::find_legacy_tags( $content ) as $tag ) {
 			if ( ! shortcode_exists( $tag ) ) {
 				add_shortcode( $tag, array( $this, 'render_legacy_shortcode' ) );
 			}
 		}
+		return $content;
 	}
 
 	/**
-	 * Render [pg360 id="123" name="..." width="100" autoplay="1"].
+	 * Legacy shortcode tags used in some content that map to a project.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param string $content Content.
+	 * @return string[]
+	 */
+	public static function find_legacy_tags( $content ) {
+		if ( false === strpos( $content, '[' ) ) {
+			return array();
+		}
+		$map = Pg360_DB::get_shortcode_map();
+		if ( empty( $map ) ) {
+			return array();
+		}
+		// Same characters as core's shortcode tag pattern.
+		if ( ! preg_match_all( '/\[([^<>&\/\[\]\x00-\x20=]+)/', $content, $matches ) ) {
+			return array();
+		}
+		return array_values( array_unique( array_intersect( $matches[1], array_keys( $map ) ) ) );
+	}
+
+	/**
+	 * Render [pg360 id="123" name="..." width="100" autoplay="1" ratio="16/9"].
 	 *
 	 * @param array<string, mixed>|string $atts Shortcode attributes.
 	 * @return string
@@ -41,6 +97,7 @@ class pg360_gallery_shortcode_button {
 				'width'    => 0,
 				'autoplay' => '',
 				'align'    => '',
+				'ratio'    => '',
 			),
 			is_array( $atts ) ? $atts : array(),
 			'pg360'
@@ -60,6 +117,7 @@ class pg360_gallery_shortcode_button {
 		$render_atts = array(
 			'width' => absint( $atts['width'] ),
 			'align' => sanitize_html_class( (string) $atts['align'] ),
+			'ratio' => (string) $atts['ratio'],
 		);
 		if ( '' !== $atts['autoplay'] ) {
 			$render_atts['autoplay'] = filter_var( $atts['autoplay'], FILTER_VALIDATE_BOOLEAN );

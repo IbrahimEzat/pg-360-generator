@@ -80,7 +80,8 @@ class Pg360_REST {
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'preview' ),
-					'permission_callback' => array( $this, 'can_manage_projects' ),
+					// Anyone who can embed a project may preview it; drafts need upload_files (checked in the callback).
+					'permission_callback' => array( $this, 'can_edit_posts' ),
 				),
 			)
 		);
@@ -363,12 +364,28 @@ class Pg360_REST {
 		}
 
 		if ( isset( $params['frames'] ) ) {
+			if ( ! $this->can_manage_projects() ) {
+				Pg360_Settings::clear_overrides();
+				return new WP_Error( 'rest_forbidden', __( 'Sorry, you are not allowed to preview unsaved projects.', 'pg-360-generator' ), array( 'status' => rest_authorization_required_code() ) );
+			}
 			$project = Pg360_DB::preview_project( $params, $project_id );
 		} else {
-			$project = $project_id ? Pg360_DB::get_project( $project_id ) : null;
+			$project = $project_id ? Pg360_DB::get_project( Pg360_DB::resolve_project_id( $project_id ) ) : null;
 		}
 
-		$html = $project ? Pg360_Renderer::render( $project, array( 'is_preview' => true ) ) : '';
+		// Display options used by the block preview.
+		$atts = array( 'is_preview' => true );
+		if ( isset( $params['width'] ) ) {
+			$atts['width'] = absint( $params['width'] );
+		}
+		if ( isset( $params['autoplay'] ) ) {
+			$atts['autoplay'] = (bool) $params['autoplay'];
+		}
+		if ( ! empty( $params['ratio'] ) ) {
+			$atts['ratio'] = (string) $params['ratio'];
+		}
+
+		$html = $project ? Pg360_Renderer::render( $project, $atts ) : '';
 		Pg360_Settings::clear_overrides();
 
 		return rest_ensure_response( array( 'html' => $html ) );

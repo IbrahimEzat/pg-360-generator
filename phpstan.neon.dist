@@ -10,7 +10,7 @@ parameters:
 		- includes
 		- admin
 		- public
-		- blocks
+		- src/blocks
 	excludePaths:
 		- vendor (?)
 		- node_modules (?)

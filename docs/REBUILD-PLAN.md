@@ -159,6 +159,9 @@ The custom tables stay read-only for one major version and are dropped in v5.
 - **Accessibility:** core `Modal`/`Popover` for focus traps and Esc, full keyboard reordering for frames, and labels on every control.
 
 ### Phase 4: Editor and ecosystem integration
+
+> **Status (Dec 2026): done** on the `v4` branch. The block runs the real viewer in the editor canvas, has a searchable picker with thumbnails, creates projects from uploaded images, and has aspect ratio, autoplay, Replace, and Edit controls in the toolbar. Legacy `[prodgraphy-*]` tags are registered only when content that uses them is rendered. The WooCommerce module shows the view as the first gallery slide or behind a "360° view" button with a lightbox, and declares HPOS and Cart/Checkout block compatibility. It has no panel in the new product block editor yet (the classic product screen has a meta box, and the meta is exposed in REST).
+
 - **Block v2:**
   - **Interactive live preview in the editor** (iframe-safe).
   - Inline creation: a `MediaPlaceholder` that turns "Upload frames" into a project without leaving the post.

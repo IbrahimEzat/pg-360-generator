@@ -47,6 +47,9 @@ function get_option( $k, $d = false ) { return $GLOBALS['options'][ $k ] ?? $d; 
 function update_option( $k, $v ) { $GLOBALS['options'][ $k ] = $v; return true; }
 function sanitize_hex_color( $c ) { return preg_match( '/^#([0-9a-f]{3}){1,2}$/i', (string) $c ) ? $c : null; }
 function add_action( ...$a ) {}
+function add_filter( ...$a ) {}
+function add_shortcode( $tag, $cb ) { $GLOBALS['shortcodes'][ $tag ] = $cb; }
+function shortcode_exists( $tag ) { return isset( $GLOBALS['shortcodes'][ $tag ] ); }
 function wp_basename( $p ) { return basename( (string) $p ); }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function get_transient() { return false; } function set_transient() {} function delete_transient() {}
@@ -155,6 +158,8 @@ require $plugin . '/includes/class-pg360-db.php';
 require $plugin . '/includes/class-pg360-rest.php';
 require $plugin . '/includes/class-pg360-migrator.php';
 require $plugin . '/includes/class-pg360-renderer.php';
+require $plugin . '/includes/class-pg360-shortcode-button.php';
+require $plugin . '/includes/class-pg360-woocommerce.php';
 
 $fails = 0;
 function check( $label, $cond ) { global $fails; echo ( $cond ? 'PASS ' : 'FAIL ' ) . $label . "\n"; if ( ! $cond ) $fails++; }
@@ -270,6 +275,16 @@ check( 'non-project ID is 404', 404 === $rest->can_edit_project( new WP_REST_Req
 $GLOBALS['uid'] = 7; $GLOBALS['caps'] = array( 'upload_files' ); $GLOBALS['att_owner'] = array( 11 => 7, 12 => 5 );
 Pg360_DB::delete_project( $new, true );
 check( 'delete: only own media removed, project gone', array( 11 ) === $GLOBALS['deleted_atts'] && null === Pg360_DB::get_project( $new ) );
+
+// ---------- Phase 4: shortcodes, block options, WooCommerce ----------
+$GLOBALS['shortcodes'] = array();
+check( 'legacy tags found on demand', array( 'prodgraphy-Shoe' ) === pg360_gallery_shortcode_button::find_legacy_tags( 'Hi [prodgraphy-Shoe] [prodgraphy-Nope] [pg360 id="1"] [prodgraphy-Shoe]' ) );
+check( 'no brackets, no lookup', array() === pg360_gallery_shortcode_button::find_legacy_tags( 'plain text' ) );
+$sc = new pg360_gallery_shortcode_button();
+$sc->prepare_legacy_shortcodes( '<p>[prodgraphy-Pano]</p>' );
+check( 'only legacy tags used in the content get registered', array( 'prodgraphy-Pano' ) === array_keys( $GLOBALS['shortcodes'] ) );
+check( 'aspect ratio sanitised', '16 / 9' === Pg360_Renderer::sanitize_ratio( '16/9' ) && '4 / 3' === Pg360_Renderer::sanitize_ratio( '4:3' ) && '' === Pg360_Renderer::sanitize_ratio( '0/3' ) && '' === Pg360_Renderer::sanitize_ratio( '1/1;}body{' ) && '' === Pg360_Renderer::sanitize_ratio( array() ) );
+check( 'WooCommerce display mode allow-listed', 'button' === Pg360_WooCommerce::sanitize_display( 'button' ) && 'gallery' === Pg360_WooCommerce::sanitize_display( 'evil' ) );
 
 echo $fails ? "\n$fails FAILED\n" : "\nALL PASSED\n";
 exit( $fails ? 1 : 0 );

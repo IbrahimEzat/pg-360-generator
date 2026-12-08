@@ -175,9 +175,11 @@ All requests need a REST nonce (`X-WP-Nonce`) or another authentication method.
 
 ```text
 pg-360-generator/
-├── admin/                  Admin screens: Gallery, Add New, Settings, Help
-├── blocks/pg360-viewer/    Block (block.json, editor script, server render)
-├── includes/               Core: loader, data layer, REST API, renderer, activator
+├── admin/                  Admin page loader and the Help screen
+├── src/admin/              React admin app (projects, editor, settings)
+├── src/blocks/viewer/      360° View block (block.json, editor UI, server render)
+├── build/                  Compiled JS/CSS (npm run build; not in git)
+├── includes/               Core: data layer, settings, REST API, renderer, migrator, WooCommerce, patterns
 ├── public/                 Frontend viewer engine (JS) and styles
 ├── .wordpress-org/         Plugin directory banner and icons
 ├── docs/                   Review and v4 rebuild plan
@@ -202,8 +204,8 @@ Version **4.0** is a ground-up rebuild. The full review and plan are in [`docs/R
 - [x] Hotspots positioned on the product image, so they stay in place at any size
 - [x] New viewer engine: responsive image sizes, progressive and lazy loading, pinch zoom, keyboard and screen-reader support, true 360° panoramas
 - [x] Redesigned admin: one project editor with a live preview, drag-to-place hotspots, undo
-- [ ] Block with an interactive preview in the editor, and project creation inside the block
-- [ ] WooCommerce product gallery integration
+- [x] Block with an interactive preview in the editor, and project creation inside the block
+- [x] WooCommerce product gallery integration
 
 ## 🤝 Contributing
 

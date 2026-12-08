@@ -44,7 +44,7 @@ class Pg360_Renderer {
 	 * Render a 360° viewer for a project array or project ID.
 	 *
 	 * @param array<string,mixed>|int $project Project data array or ID.
-	 * @param array<string,mixed>     $atts    Optional display overrides (align, autoplay, width, preview).
+	 * @param array<string,mixed>     $atts    Optional display overrides (align, autoplay, width, ratio, is_preview).
 	 * @return string Escaped HTML markup.
 	 */
 	public static function render( $project, $atts = array() ) {
@@ -162,6 +162,11 @@ class Pg360_Renderer {
 			$aspect_style = 'aspect-ratio: ' . (int) $first_img['Width'] . ' / ' . max( 1, (int) round( $first_img['Height'] * ( $height_pct / 100 ) ) ) . ';';
 		}
 
+		$ratio = isset( $atts['ratio'] ) ? self::sanitize_ratio( $atts['ratio'] ) : '';
+		if ( '' !== $ratio ) {
+			$aspect_style = 'aspect-ratio: ' . $ratio . ';';
+		}
+
 		$wrapper_vars = sprintf(
 			'--pg360-preloader:%s;--pg360-preloader-h:%dpx;--pg360-ctrl-color:%s;--pg360-ctrl-bg:%s;--pg360-hint-color:%s;--pg360-hint-bg:%s;--pg360-sale-color:%s;--pg360-filter:%s;',
 			esc_attr( $preloader_color ),
@@ -269,6 +274,23 @@ class Pg360_Renderer {
 		</div>
 		<?php
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Validate an aspect ratio such as "16/9" or "4 / 3".
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param mixed $ratio Ratio.
+	 * @return string "W / H", or '' when invalid.
+	 */
+	public static function sanitize_ratio( $ratio ) {
+		if ( ! is_string( $ratio ) || ! preg_match( '#^\s*(\d{1,3})\s*[/:]\s*(\d{1,3})\s*$#', $ratio, $m ) ) {
+			return '';
+		}
+		$w = (int) $m[1];
+		$h = (int) $m[2];
+		return ( $w > 0 && $h > 0 ) ? $w . ' / ' . $h : '';
 	}
 
 	/**

@@ -59,7 +59,7 @@ jobs:
       - name: Build
         run: npm run build
       - name: Plain script syntax
-        run: for f in $(git ls-files 'public/*.js' 'blocks/*.js' 'admin/*.js'); do node --check "$f"; done
+        run: for f in $(git ls-files 'public/*.js' 'admin/*.js'); do node --check "$f"; done
 
   plugin-check:
     name: Plugin Check
