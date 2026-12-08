@@ -1,31 +1,210 @@
-# PG 360° Generator (`pg-360-generator`)
+<p align="center">
+  <img src=".wordpress-org/banner-1544x500.png" alt="360° Generator: interactive 360° spins, 3D views and panoramas for WordPress" width="100%">
+</p>
 
-Modernized WordPress plugin for creating interactive **360° product spins**, **multi-row 3D views**, and **stitched 360° panoramas** with interactive hotspots, color filters, watermarks, and native Block Editor support.
+<h1 align="center">360° Generator for WordPress</h1>
 
-## Highlights (v3.0.0)
+<p align="center">
+  <strong>Turn a set of product photos into an interactive 360° spin that shoppers can drag, zoom and explore.</strong><br>
+  Multi-row 3D views · Panoramas · Clickable hotspots · Block &amp; shortcode · No jQuery
+</p>
 
-- **WordPress 6.2 – 7.1.5 & PHP 7.4 – 8.5 Compatible**
-- **Zero-Dependency Vanilla JS Viewer (`public/js/pg360-viewer.js`)**: Pointer drag, momentum inertia, touch, mouse wheel, click-free hover spin, gyroscope tilt, zoom & pan, native fullscreen, and lazy ("Shy") loading.
-- **Conditional Frontend Loading**: Assets load only on pages that actually render a 360° viewer.
-- **Native Gutenberg Block (`blocks/pg360-viewer`)**: `block.json` API v3 block with live project picker and inspector controls.
-- **Backward-Compatible Shortcodes**: Supports `[pg360 id="1"]` as well as legacy `[prodgraphy-ProjectName]` shortcodes.
-- **Interactive HotSpots Studio**: Spin to any frame/row and click directly on the stage to place clickable pins.
-- **Hardened Security**: WP REST API (`pg360/v1`) with capability & nonce checks, prepared SQL statements (`$wpdb->prepare`), sanitized WordPress Settings API, and escaped output.
-- **WooCommerce-Safe CSS**: All styles are strictly scoped under `.pg360-*` so `.product` and `.onsale` classes never collide with themes or WooCommerce.
+<p align="center">
+  <a href="https://wordpress.org/plugins/pg-360-generator/"><img alt="WordPress.org version" src="https://img.shields.io/wordpress/plugin/v/pg-360-generator?label=wordpress.org&logo=wordpress&color=3858e9"></a>
+  <a href="https://wordpress.org/plugins/pg-360-generator/"><img alt="Active installs" src="https://img.shields.io/wordpress/plugin/installs/pg-360-generator?color=3858e9"></a>
+  <img alt="WordPress 6.2+" src="https://img.shields.io/badge/WordPress-6.2%2B-21759b?logo=wordpress">
+  <img alt="PHP 7.4+" src="https://img.shields.io/badge/PHP-7.4%E2%80%938.5-777bb4?logo=php&logoColor=white">
+  <a href="pg360_LICENSE.txt"><img alt="License GPL-2.0-or-later" src="https://img.shields.io/badge/license-GPL--2.0--or--later-green"></a>
+</p>
 
-## Directory Structure
+<p align="center">
+  <a href="#-features">Features</a> ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-embedding">Embedding</a> ·
+  <a href="#-for-developers">Developers</a> ·
+  <a href="#-roadmap">Roadmap</a> ·
+  <a href="#-support">Support</a>
+</p>
+
+---
+
+## ✨ Why 360° Generator?
+
+A flat product photo shows one side. A 360° view lets customers **turn the product in their own hands**: drag it around, look underneath, zoom into the stitching. The plugin turns an ordinary sequence of photos from your Media Library into that experience. You don't need special software, a hosted service, or a page builder.
+
+| | |
+|---|---|
+| 🛍️ **E-commerce** | Spin sneakers, watches, furniture and electronics on product pages. Add a sale badge and clickable feature hotspots. |
+| 🏠 **Real estate & tourism** | Show rooms, venues and landmarks as a scrollable panorama. |
+| 🎨 **Portfolios & makers** | Present sculptures, 3D prints, cars and handmade goods from every angle. |
+
+## 🚀 Features
+
+### Three viewer modes
+
+| Mode | What you upload | What visitors get |
+|---|---|---|
+| **360° Spin** | 12–72 photos taken around the object | Drag, swipe, scroll or hover to rotate |
+| **3D Multi-Row** | Several rings of photos at different camera heights | Drag sideways to rotate, up and down to tilt |
+| **Panorama** | One wide stitched image | Smooth, endless horizontal scrolling |
+
+### Viewer
+- ⚡ **Lightweight, dependency-free engine** written in modern JavaScript. No jQuery, no external libraries.
+- 🖐️ **Natural interaction:** pointer and touch drag with momentum, mouse wheel, hover-to-spin, and gyroscope tilt on phones.
+- 🔍 **Zoom & pan** (button or double-click) and **fullscreen**.
+- ▶️ **Auto-rotate** with adjustable speed, loop or bounce, and reverse direction.
+- 💤 **Click-to-load mode** that defers the download until the visitor asks for it.
+- 🧩 **Only loads where it's used.** Scripts and styles are added only to pages that contain a viewer.
+
+### Content & branding
+- 📍 **HotSpots Studio:** rotate to any frame, click the image to drop a pin, and attach a title, description and link.
+- 🎨 **Color filters:** 7 one-click presets, or fine-tune brightness, contrast, saturation, grayscale, sepia and opacity.
+- 💧 **Watermarks:** text, color, size, position, opacity and angle.
+- 🏷️ **E-commerce touches:** sale badge, hover overlay text, optional right-click protection.
+- 🎛️ **Global styling** for the control bar, loading bar, hint badge and hotspot cards.
+
+### Workflow
+- 📤 **Drag & drop upload** straight into the WordPress Media Library, or pick existing images.
+- 🔢 **Natural filename sorting** (`1, 2, 10` rather than `1, 10, 2`), reverse order, and drag-to-reorder frames.
+- 🧱 **Native block** (`360° Generator Viewer`) plus a **Classic Editor "Add 360°" button**.
+- ♻️ **Backward compatible:** shortcodes from version 2.x keep working.
+
+## 📦 Quick start
+
+```text
+1. Plugins → Add New → search "360° Generator" → Install → Activate
+2. 360° Generator → Add New 360° → drop your photos → Sort A→Z → Create
+3. Edit any post or page → add the "360° Generator Viewer" block → pick your project
+```
+
+> [!TIP]
+> **Getting a smooth spin:** shoot 24–36 photos at equal angles with a turntable, a fixed camera and constant lighting. Name the files in order (`shoe-01.jpg`, `shoe-02.jpg`…). Export them all at the same size, around 1200–1600 px wide.
+
+```mermaid
+flowchart LR
+    A[📷 Photos] --> B[Add New 360°<br/>upload &amp; sort]
+    B --> C[Gallery<br/>options · filters · hotspots]
+    C --> D{Embed}
+    D --> E[🧱 Block]
+    D --> F["[pg360 id=&quot;1&quot;]"]
+    E --> G[🌐 Interactive viewer]
+    F --> G
+```
+
+## 🧱 Embedding
+
+### Block Editor
+Add the **360° Generator Viewer** block, choose a project, and set:
+
+| Setting | Description |
+|---|---|
+| 360° Project | The project to display |
+| Display Width | 20–100% of the content width |
+| Auto-Rotate on Load | *Use project setting* (default), *Always on* or *Off* |
+| Alignment | Wide or full width |
+
+### Shortcode
+
+```text
+[pg360 id="12"]
+[pg360 id="12" width="80" autoplay="false" align="wide"]
+[pg360 name="running-shoe"]
+```
+
+| Attribute | Default | Description |
+|---|---|---|
+| `id` | – | Project ID (shown on each Gallery card) |
+| `name` | – | Project name, used instead of `id` |
+| `width` | project setting | Width in percent (10–100) |
+| `autoplay` | project setting | `true` / `false` |
+| `align` | – | `wide`, `full`, `left`, `right`, `center` |
+
+Shortcodes from version 2.x, such as `[prodgraphy-ProjectName]`, still render.
+
+## 🛠️ For developers
+
+<details>
+<summary><strong>JavaScript API &amp; events</strong></summary>
+
+The viewer exposes a small global API, which is useful for content loaded with AJAX:
+
+```js
+// Initialise viewers inside a container added after page load
+window.PG360.initAll(document.querySelector('#quick-view'));
+
+// React to rotation
+document.querySelector('.pg360-wrapper').addEventListener('pg360:frameChange', (e) => {
+  const { frame, row, totalFrames, totalRows } = e.detail;
+});
+```
+</details>
+
+<details>
+<summary><strong>REST API</strong> (<code>/wp-json/pg360/v1</code>)</summary>
+
+| Method | Route | Permission |
+|---|---|---|
+| `GET` | `/projects` · `/projects/{id}` | `edit_posts` |
+| `POST` | `/projects` | `upload_files` |
+| `POST` / `DELETE` | `/projects/{id}` | project owner, or `edit_others_posts` |
+| `POST` / `DELETE` | `/projects/{id}/annotations` | project owner, or `edit_others_posts` |
+| `DELETE` | `/annotations/{id}` | project owner, or `edit_others_posts` |
+| `POST` | `/upload` | `upload_files` |
+| `POST` | `/settings/restore` | `manage_options` |
+
+All requests need a REST nonce (`X-WP-Nonce`) or another authentication method.
+</details>
+
+<details>
+<summary><strong>Project structure</strong></summary>
 
 ```text
 pg-360-generator/
-├── admin/                  # Admin menu, Settings API, Gallery & Uploader UI
-├── blocks/pg360-viewer/    # Native Gutenberg block (block.json, index.js, render.php)
-├── includes/               # Core loader, DB repository, REST API, Renderer, Activator
-├── public/                 # Conditional frontend CSS & Vanilla JS 360°/3D/Panorama engine
-├── pg360.php               # Plugin bootstrap
-├── readme.txt              # WordPress.org plugin readme
-└── uninstall.php           # Optional full cleanup on uninstall
+├── admin/                  Admin screens: Gallery, Add New, Settings, Help
+├── blocks/pg360-viewer/    Block (block.json, editor script, server render)
+├── includes/               Core: loader, data layer, REST API, renderer, activator
+├── public/                 Frontend viewer engine (JS) and styles
+├── .wordpress-org/         Plugin directory banner and icons
+├── docs/                   Review and v4 rebuild plan
+├── pg360.php               Plugin bootstrap
+└── readme.txt              WordPress.org readme
 ```
+</details>
 
-## License
+<details>
+<summary><strong>Releasing</strong></summary>
 
-GPL-2.0-or-later — see [pg360_LICENSE.txt](pg360_LICENSE.txt).
+Pushing a tag such as `v3.0.1` runs [`.github/workflows/deploy-wordpress.yml`](.github/workflows/deploy-wordpress.yml). It publishes the plugin and the `.wordpress-org/` assets to the WordPress.org SVN repository. The workflow can also be started manually from the Actions tab.
+</details>
+
+## 🧭 Roadmap
+
+Version **4.0** is a ground-up rebuild. The full review and plan are in [`docs/REBUILD-PLAN.md`](docs/REBUILD-PLAN.md).
+
+- [x] **3.0.1:** fixes for frame saving and project permissions, and reliable block loading
+- [ ] Projects stored as a WordPress post type: revisions, ownership, export/import, multilingual plugins
+- [ ] New viewer engine: responsive image sizes, progressive and lazy loading, pinch zoom, keyboard and screen-reader support, true 360° panoramas
+- [ ] Redesigned admin: one project editor with a live preview, drag-to-place hotspots, undo
+- [ ] Block with an interactive preview in the editor, and project creation inside the block
+- [ ] WooCommerce product gallery integration
+- [ ] Translations through translate.wordpress.org
+
+## 🤝 Contributing
+
+Bug reports and pull requests are welcome.
+
+1. Fork the repository and create a branch from `main`.
+2. Keep changes focused and follow the [WordPress Coding Standards](https://developer.wordpress.org/coding-standards/).
+3. Describe what you changed and how you tested it in the pull request.
+
+## 💬 Support
+
+- **Questions & help:** [WordPress.org support forum](https://wordpress.org/support/plugin/pg-360-generator/)
+- **Bugs & feature requests:** [GitHub Issues](https://github.com/IbrahimEzat/pg-360-generator/issues)
+
+If the plugin helps your store, a ⭐ on GitHub or a [review on WordPress.org](https://wordpress.org/support/plugin/pg-360-generator/reviews/#new-post) is much appreciated.
+
+## 📄 License
+
+GPL-2.0-or-later. See [pg360_LICENSE.txt](pg360_LICENSE.txt).
+Made by [Ibrahim Ezzat](https://github.com/IbrahimEzat) (ProdGraphy).
