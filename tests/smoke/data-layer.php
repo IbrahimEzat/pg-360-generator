@@ -49,7 +49,22 @@ function get_transient() { return false; } function set_transient() {} function 
 function wp_generate_uuid4() { return 'k' . ( ++$GLOBALS['uuid'] ); }
 function wp_attachment_is_image( $id ) { return $id > 0 && $id < 900; }
 function wp_get_attachment_url( $id ) { return $id > 0 && $id < 900 ? "https://x/img-$id.jpg" : false; }
-function wp_get_attachment_metadata( $id ) { return array( 'width' => 1600, 'height' => 900 ); }
+function wp_get_attachment_metadata( $id ) {
+	if ( 30 === $id ) { return array( 'width' => 4000, 'height' => 1000 ); }
+	if ( 50 === $id ) {
+		return array( 'width' => 3000, 'height' => 2000, 'sizes' => array(
+			'thumbnail'    => array( 'file' => 'shoe-150x150.jpg', 'width' => 150, 'height' => 150 ),
+			'medium_large' => array( 'file' => 'shoe-768x512.jpg', 'width' => 768, 'height' => 512 ),
+			'large'        => array( 'file' => 'shoe-1024x683.jpg', 'width' => 1024, 'height' => 683 ),
+			'1536x1536'    => array( 'file' => 'shoe-1536x1024.jpg', 'width' => 1536, 'height' => 1024 ),
+			'2048x2048'    => array( 'file' => 'shoe-2048x1365.jpg', 'width' => 2048, 'height' => 1365 ),
+		) );
+	}
+	return array( 'width' => 1600, 'height' => 900 );
+}
+function wp_list_pluck( $list, $field ) { return array_map( fn( $i ) => $i[ $field ], $list ); }
+function update_postmeta_cache( $ids ) {}
+function trailingslashit( $s ) { return rtrim( $s, '/' ) . '/'; }
 function attachment_url_to_postid( $url ) { return preg_match( '/img-(\d+)\.jpg$/', $url, $m ) ? (int) $m[1] : 0; }
 function get_current_user_id() { return $GLOBALS['uid']; }
 function current_user_can( $cap, $id = null ) {
@@ -134,6 +149,7 @@ $GLOBALS['wpdb'] = new FakeDB();
 require $plugin . '/includes/class-pg360-db.php';
 require $plugin . '/includes/class-pg360-rest.php';
 require $plugin . '/includes/class-pg360-migrator.php';
+require $plugin . '/includes/class-pg360-renderer.php';
 
 $fails = 0;
 function check( $label, $cond ) { global $fails; echo ( $cond ? 'PASS ' : 'FAIL ' ) . $label . "\n"; if ( ! $cond ) $fails++; }
@@ -165,7 +181,19 @@ check( 'centre hotspot stays centred in image space', 50.0 == $by_title['Sole'][
 check( 'studio y=12.5% (top edge of image) maps to image y=0', 0.0 == $by_title['Corner']['PosX'] && 0.0 == $by_title['Corner']['PosY'] );
 check( 'v2 hotspot flagged for review', 1 === $r['hotspots_review'] && ! empty( $GLOBALS['meta'][ $shoe_id ]['_pg360_hotspots'][1]['needs_review'] ) );
 $pano = Pg360_DB::get_project( Pg360_DB::resolve_project_id( 14 ) );
-check( 'panorama hotspot kept in viewport %', 30.0 == $pano['annotations'][0]['PosX'] && 40.0 == $pano['annotations'][0]['PosY'] );
+// 4:1 strip in a 16:9 viewport: viewport x=30% is 30 * (16/9) / 4 = 13.33% of the image.
+check( 'panorama hotspot converted to image %', 13.33 == $pano['annotations'][0]['PosX'] && 40.0 == $pano['annotations'][0]['PosY'] );
+check( 'panorama x wraps around the strip', array( 0.0, 100.0 ) === Pg360_Migrator::panorama_to_image( 225, 120, 4000, 1000 ) );
+
+// ---------- Viewer mode + responsive sources ----------
+check( 'auto mode: one image = panorama, several = spin', 'panorama' === Pg360_Renderer::resolve_mode( $pano ) && 'spin' === Pg360_Renderer::resolve_mode( $p ) );
+Pg360_DB::update_project( $pano['ID'], array( 'Mode' => 'sphere' ) );
+check( 'mode saved and validated', 'sphere' === Pg360_DB::get_project( $pano['ID'] )['Mode'] && ! is_wp_error( Pg360_DB::update_project( $pano['ID'], array( 'Mode' => 'evil' ) ) ) && 'auto' === Pg360_DB::get_project( $pano['ID'] )['Mode'] );
+check( 'spin with one frame falls back to still', 'still' === Pg360_Renderer::resolve_mode( array( 'Mode' => 'spin', 'images' => array( 1 ) ) ) );
+$fs = Pg360_Renderer::frame_sources( array( array( 'AttachmentID' => 50, 'ImageURL' => 'https://x/up/shoe.jpg', 'Width' => 3000, 'Height' => 2000 ), array( 'AttachmentID' => 0, 'ImageURL' => 'https://cdn/a.jpg', 'Width' => 0, 'Height' => 0 ) ) );
+check( 'sources: core sizes smallest first, no crops, original last', array( 768, 1024, 1536, 2048, 3000 ) === array_column( $fs[0]['set'], 1 ) && 'https://x/up/shoe-768x512.jpg' === $fs[0]['set'][0][0] && 'https://x/up/shoe.jpg' === $fs[0]['set'][4][0] );
+check( 'sources: url-only frame has just the original', array( array( 'https://cdn/a.jpg', 0 ) ) === $fs[1]['set'] );
+check( 'pick_source picks smallest sharp enough', 'https://x/up/shoe-1536x1024.jpg' === Pg360_Renderer::pick_source( $fs[0], 1100 ) && 'https://x/up/shoe.jpg' === Pg360_Renderer::pick_source( $fs[0], 5000 ) );
 
 $posts_before = count( $GLOBALS['posts'] );
 update_option( 'pg360_migration', array( 'state' => 'pending', 'last_id' => 0 ) );

@@ -120,6 +120,12 @@ The custom tables stay read-only for one major version and are dropped in v5.
 - **Settings (H8):** a single `pg360_settings` option registered with a schema and `show_in_rest`. Keep uninstall preferences separate.
 
 ### Phase 2: Viewer engine v4 (frontend)
+
+> **Status (Dec 2026): done** on the `v4` branch, with two deliberate changes from the plan below:
+> - It stays a classic deferred script (not `viewScriptModule`), because the same file runs for shortcodes, the classic editor and the admin studio, where script modules are not available everywhere. The `window.PG360` API is kept.
+> - No `pg360-frame` image size is registered. That would create an extra file for every image uploaded to the site. The viewer chooses from the sizes core already makes (`medium_large`, `large`, `1536x1536`, `2048x2048`, original).
+>
+> Flat-panorama hotspots now use image percentages; the migrator converts 3.x viewport positions. Projects have a new `Mode` setting: auto, spin, panorama, sphere, still. Still open: custom hotspot images, the side-panel card style, and `theme.json` presets (moved to Phase 3).
 - ES module loaded via `viewScriptModule`. Under 15 KB gzipped, no dependencies, with a public API (`play`, `pause`, `goTo`, `destroy`) and events.
 - **Rendering:** a `<canvas>` (or stacked `<img>` with `decode()`) for flicker-free frame swaps (P5).
 - **Loading (P1):**

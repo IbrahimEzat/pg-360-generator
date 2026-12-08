@@ -155,6 +155,7 @@
 			}
 			updateFilterPreview();
 
+			document.getElementById('edit-Mode').value = p.Mode || 'auto';
 			document.getElementById('edit-360Type').value = p['360Type'] || 'loops';
 			document.getElementById('edit-NoOfLayer').value = p.NoOfLayer;
 			document.getElementById('edit-Speed').value = p.Speed;
@@ -204,6 +205,7 @@
 					sepia: parseInt(document.getElementById('fs-sepia').value, 10),
 					opacity: parseInt(document.getElementById('fs-opacity').value, 10),
 				},
+				Mode: document.getElementById('edit-Mode').value,
 				'360Type': document.getElementById('edit-360Type').value,
 				NoOfLayer: parseInt(document.getElementById('edit-NoOfLayer').value, 10),
 				Speed: parseInt(document.getElementById('edit-Speed').value, 10),
@@ -283,7 +285,11 @@
 		});
 	}
 
+	let studioViewer = null;
+
 	function mountHotspotPreview(project) {
+		if (studioViewer && studioViewer.destroy) studioViewer.destroy();
+		studioViewer = null;
 		hsMount.innerHTML = '';
 		const card = document.querySelector(`.pg360-project-card[data-project-id="${project.ID}"] .pg360-wrapper`);
 		if (!card) return;
@@ -292,6 +298,9 @@
 		rawCfg.speed = 0;
 		rawCfg.shy = false;
 		rawCfg.enableZoom = false;
+		rawCfg.clickFree = false;
+		rawCfg.interactive = true;
+		rawCfg.cursor = 'crosshair';
 		rawCfg.annotations = project.annotations || [];
 
 		const wrap = document.createElement('div');
@@ -299,28 +308,24 @@
 		wrap.style.width = '100%';
 		wrap.setAttribute('data-pg360-config', JSON.stringify(rawCfg));
 
-		const isPano = rawCfg.images.length === 1;
 		// Use the same shape as the live viewer so pins land where visitors will see them.
 		const liveStage = card.querySelector('.pg360-stage');
-		const aspect = (liveStage && liveStage.style.aspectRatio) || (isPano ? '16 / 9' : '4 / 3');
+		const aspect = (liveStage && liveStage.style.aspectRatio) || '16 / 9';
+		const poster = (rawCfg.images && rawCfg.images[0]) || '';
 		wrap.innerHTML = `
-			<div class="pg360-stage" style="aspect-ratio:${escapeHtml(aspect)}; cursor: crosshair;">
-				${
-					isPano
-						? `<div class="pg360-panorama-layer" style="background-image:url('${escapeHtml(rawCfg.images[0])}')"></div>`
-						: `<img class="pg360-frame-img" src="${escapeHtml(rawCfg.images[0])}" draggable="false" />`
-				}
+			<div class="pg360-stage" style="aspect-ratio:${escapeHtml(aspect)};">
+				<img class="pg360-frame-img" src="${escapeHtml(poster)}" alt="" draggable="false" />
 				<div class="pg360-preloader-bar"><span></span></div>
 				<div class="pg360-hotspots-layer"></div>
 			</div>
 			<div class="pg360-controls">
-				<button type="button" class="pg360-ctrl-btn" data-pg360-action="prev">‹</button>
-				<button type="button" class="pg360-ctrl-btn" data-pg360-action="next">›</button>
+				<button type="button" class="pg360-ctrl-btn" data-pg360-action="prev" aria-label="Previous">‹</button>
+				<button type="button" class="pg360-ctrl-btn" data-pg360-action="next" aria-label="Next">›</button>
 			</div>
 		`;
 
 		hsMount.appendChild(wrap);
-		window.PG360.initElement(wrap);
+		studioViewer = window.PG360.initElement(wrap);
 
 		wrap.addEventListener('pg360:frameChange', (e) => {
 			document.getElementById('hs-frame-index').value = e.detail.frame;
@@ -329,17 +334,19 @@
 		});
 
 		const stage = wrap.querySelector('.pg360-stage');
+		// A drag rotates the view; only a click without movement places a pin.
+		let downAt = null;
+		stage.addEventListener('pointerdown', (e) => {
+			downAt = { x: e.clientX, y: e.clientY };
+		});
 		stage.addEventListener('click', (e) => {
 			if (e.target.closest('.pg360-hotspot')) return;
-			const rect = stage.getBoundingClientRect();
+			if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
 			// Hotspots are stored as a percentage of the frame image, not of the box around it.
-			const viewer = wrap.__pg360Instance;
-			const box = viewer && viewer.getImageBox ? viewer.getImageBox() : { left: 0, top: 0, width: rect.width, height: rect.height };
-			const relX = (e.clientX - rect.left - box.left) / box.width;
-			const relY = (e.clientY - rect.top - box.top) / box.height;
-			if (relX < 0 || relX > 1 || relY < 0 || relY > 1) return;
-			const x = (relX * 100).toFixed(1);
-			const y = (relY * 100).toFixed(1);
+			const pos = studioViewer && studioViewer.clientToImage ? studioViewer.clientToImage(e.clientX, e.clientY) : null;
+			if (!pos) return;
+			const x = pos.x.toFixed(1);
+			const y = pos.y.toFixed(1);
 			document.getElementById('hs-pos-x').value = x;
 			document.getElementById('hs-pos-y').value = y;
 			hsPosLabel.textContent = `X: ${x}% • Y: ${y}%`;

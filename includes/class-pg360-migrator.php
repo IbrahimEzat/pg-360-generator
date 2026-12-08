@@ -286,9 +286,12 @@ class Pg360_Migrator {
 					'YoMax'  => (int) ( $ann['YoMax'] ?? 0 ),
 				);
 				++$report['hotspots_review'];
-			} elseif ( $is_panorama || 0 === $img_w || 0 === $img_h ) {
+			} elseif ( 0 === $img_w || 0 === $img_h ) {
 				$hotspot['x'] = $x;
 				$hotspot['y'] = $y;
+				++$report['hotspots'];
+			} elseif ( $is_panorama ) {
+				list( $hotspot['x'], $hotspot['y'] ) = self::panorama_to_image( $x, $y, $img_w, $img_h );
 				++$report['hotspots'];
 			} else {
 				list( $hotspot['x'], $hotspot['y'] ) = self::studio_to_image( $x, $y, $img_w, $img_h );
@@ -299,6 +302,25 @@ class Pg360_Migrator {
 		}
 
 		return $hotspots;
+	}
+
+	/**
+	 * Convert a 3.x panorama position (percent of a 16:9 viewport showing the
+	 * strip at full height from its left edge) to percent of the image.
+	 *
+	 * @param float $x     Percent of viewport width.
+	 * @param float $y     Percent of viewport height (equals image height).
+	 * @param int   $img_w Image width.
+	 * @param int   $img_h Image height.
+	 * @return array{0: float, 1: float}
+	 */
+	public static function panorama_to_image( $x, $y, $img_w, $img_h ) {
+		$image_x = $x * ( 16 / 9 ) / ( $img_w / $img_h );
+		$image_x = fmod( $image_x, 100.0 );
+		if ( $image_x < 0 ) {
+			$image_x += 100.0;
+		}
+		return array( round( $image_x, 2 ), round( max( 0.0, min( 100.0, $y ) ), 2 ) );
 	}
 
 	/**

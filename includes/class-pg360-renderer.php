@@ -11,7 +11,34 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
+/**
+ * Renders the viewer markup and its JSON config.
+ */
 class Pg360_Renderer {
+
+	/**
+	 * A hex colour option, or a default.
+	 *
+	 * @param string $option  Option name.
+	 * @param string $fallback Default colour.
+	 * @return string
+	 */
+	private static function color( $option, $fallback ) {
+		$value = sanitize_hex_color( (string) Pg360_DB::get_option( $option ) );
+		return $value ? $value : $fallback;
+	}
+
+	/**
+	 * A positive integer option, or a default.
+	 *
+	 * @param string $option  Option name.
+	 * @param int    $fallback Default value.
+	 * @return int
+	 */
+	private static function int_option( $option, $fallback ) {
+		$value = absint( Pg360_DB::get_option( $option ) );
+		return $value ? $value : $fallback;
+	}
 
 	/**
 	 * Render a 360° viewer for a project array or project ID.
@@ -35,9 +62,16 @@ class Pg360_Renderer {
 			wp_enqueue_script( 'pg360-viewer' );
 		}
 
-		$images      = $project['images'];
-		$is_panorama = ( 1 === count( $images ) );
+		$images = $project['images'];
+		$mode   = self::resolve_mode( $project );
+		if ( 'spin' !== $mode ) {
+			// Panoramas, spheres and stills use the first frame only.
+			$images = array( $images[0] );
+		}
+		$is_panorama = in_array( $mode, array( 'panorama', 'sphere' ), true );
 		$first_img   = $images[0];
+		$frames      = self::frame_sources( $images );
+		$rows        = 'spin' === $mode ? max( 1, (int) $project['NoOfLayer'] ) : 1;
 
 		$width_pct  = isset( $atts['width'] ) && (int) $atts['width'] > 0
 			? Pg360_DB::clamp_int( $atts['width'], 10, 100 )
@@ -56,7 +90,7 @@ class Pg360_Renderer {
 			'ns-resize'  => 'ns-resize',
 			''           => 'grab',
 		);
-		$cursor = isset( $cursor_map[ $project['CursorShape'] ] ) ? $cursor_map[ $project['CursorShape'] ] : 'grab';
+		$cursor     = isset( $cursor_map[ $project['CursorShape'] ] ) ? $cursor_map[ $project['CursorShape'] ] : 'grab';
 
 		$filter_css = self::build_filter_css( $project['ColorFilter'], $project['FilterSettings'] );
 
@@ -68,14 +102,14 @@ class Pg360_Renderer {
 		}
 
 		$config = array(
+			'version'           => 4,
 			'id'                => (int) $project['ID'],
 			'name'              => $project['ProjectName'],
-			'mode'              => $is_panorama ? 'panorama' : ( $project['NoOfLayer'] > 1 ? '3d' : '360' ),
-			'images'            => array_values( array_map( function ( $img ) {
-				return $img['ImageURL'];
-			}, $images ) ),
-			'rows'              => (int) $project['NoOfLayer'],
-			'framesPerRow'      => $is_panorama ? 1 : max( 1, (int) floor( count( $images ) / max( 1, (int) $project['NoOfLayer'] ) ) ),
+			'mode'              => $mode,
+			'frames'            => $frames,
+			'images'            => array_values( wp_list_pluck( $frames, 'src' ) ),
+			'rows'              => $rows,
+			'framesPerRow'      => max( 1, (int) floor( count( $images ) / $rows ) ),
 			'loop'              => ( 'loops' === $project['360Type'] ),
 			'speed'             => $autoplay ? $speed : 0,
 			'cw'                => (bool) $project['CW'],
@@ -90,26 +124,27 @@ class Pg360_Renderer {
 			'preloaderHeight'   => (int) $project['Preloader'],
 			'annotations'       => $project['annotations'],
 			'annotationStyles'  => array(
-				'iconColor' => sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_annotation_icon_color' ) ) ?: '#ff4500',
-				'titleSize' => absint( Pg360_DB::get_option( 'pg360_annotation_title_size' ) ) ?: 14,
-				'titleColor'=> sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_annotation_title_color' ) ) ?: '#ffffff',
-				'textSize'  => absint( Pg360_DB::get_option( 'pg360_annotation_text_size' ) ) ?: 13,
-				'textColor' => sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_annotation_text_color' ) ) ?: '#e2e8f0',
-				'bgColor'   => sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_annotation_background_color' ) ) ?: '#0f172a',
+				'iconColor'  => self::color( 'pg360_annotation_icon_color', '#ff4500' ),
+				'titleSize'  => self::int_option( 'pg360_annotation_title_size', 14 ),
+				'titleColor' => self::color( 'pg360_annotation_title_color', '#ffffff' ),
+				'textSize'   => self::int_option( 'pg360_annotation_text_size', 13 ),
+				'textColor'  => self::color( 'pg360_annotation_text_color', '#e2e8f0' ),
+				'bgColor'    => self::color( 'pg360_annotation_background_color', '#0f172a' ),
 			),
+			'i18n'              => self::viewer_strings(),
 		);
 
-		$preloader_color = sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_preloader_color' ) ) ?: '#ff4500';
-		$ctrl_color      = sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_ctl_btn_color' ) ) ?: '#1e293b';
-		$ctrl_bg         = sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_ctl_background_color' ) ) ?: '#ffffff';
-		$hint_color      = sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_360Hint_color' ) ) ?: '#ffffff';
-		$hint_bg         = sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_360Hint_background_color' ) ) ?: '#0f172a';
-		$sale_color      = sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_sale_color' ) ) ?: '#ef4444';
+		$preloader_color = self::color( 'pg360_preloader_color', '#ff4500' );
+		$ctrl_color      = self::color( 'pg360_ctl_btn_color', '#1e293b' );
+		$ctrl_bg         = self::color( 'pg360_ctl_background_color', '#ffffff' );
+		$hint_color      = self::color( 'pg360_360Hint_color', '#ffffff' );
+		$hint_bg         = self::color( 'pg360_360Hint_background_color', '#0f172a' );
+		$sale_color      = self::color( 'pg360_sale_color', '#ef4444' );
 		$sale_align      = ( 'right' === Pg360_DB::get_option( 'pg360_sale_align' ) ) ? 'right' : 'left';
 
 		$wm_enabled  = (bool) $project['EnableWatermark'] || ( '1' === (string) Pg360_DB::get_option( 'pg360_watermark_chkbox' ) );
 		$wm_text     = '' !== $project['WatermarkText'] ? $project['WatermarkText'] : (string) Pg360_DB::get_option( 'pg360_watermark' );
-		$wm_color    = sanitize_hex_color( (string) Pg360_DB::get_option( 'pg360_watermark_color' ) ) ?: '#696969';
+		$wm_color    = self::color( 'pg360_watermark_color', '#696969' );
 		$wm_size     = max( 10, min( 100, (int) Pg360_DB::get_option( 'pg360_watermark_size' ) ) );
 		$wm_opacity  = max( 0.05, min( 1.0, (float) Pg360_DB::get_option( 'pg360_watermark_opacity' ) ) );
 		$wm_angle    = max( -180, min( 180, (int) Pg360_DB::get_option( 'pg360_watermark_angle' ) ) );
@@ -122,14 +157,9 @@ class Pg360_Renderer {
 			$align_class = ' align' . sanitize_html_class( $atts['align'] );
 		}
 
-		$aspect_style = '';
+		$aspect_style = 'aspect-ratio: 16 / 9;';
 		if ( ! $is_panorama && $first_img['Width'] > 0 && $first_img['Height'] > 0 ) {
-			$ratio = round( ( $first_img['Height'] / $first_img['Width'] ) * ( $height_pct / 100 ) * 100, 3 );
-			if ( $ratio > 0 ) {
-				$aspect_style = 'aspect-ratio: ' . $first_img['Width'] . ' / ' . max( 1, round( $first_img['Height'] * ( $height_pct / 100 ) ) ) . ';';
-			}
-		} elseif ( $is_panorama ) {
-			$aspect_style = 'aspect-ratio: 16 / 9;';
+			$aspect_style = 'aspect-ratio: ' . (int) $first_img['Width'] . ' / ' . max( 1, (int) round( $first_img['Height'] * ( $height_pct / 100 ) ) ) . ';';
 		}
 
 		$wrapper_vars = sprintf(
@@ -151,23 +181,24 @@ class Pg360_Renderer {
 		ob_start();
 		?>
 		<div class="pg360-wrapper<?php echo esc_attr( $align_class ); ?>"
-			style="width: <?php echo esc_attr( (string) $width_pct ); ?>%; <?php echo $wrapper_vars; ?>"
+			style="width: <?php echo esc_attr( (string) $width_pct ); ?>%; <?php echo $wrapper_vars; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each value is escaped in the sprintf above. ?>"
 			data-pg360-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>"
 			<?php echo $title_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 
 			<div class="pg360-stage" style="<?php echo esc_attr( $aspect_style ); ?> cursor: <?php echo esc_attr( $cursor ); ?>;">
-				<?php if ( $is_panorama ) : ?>
-					<div class="pg360-panorama-layer"
-						role="img"
-						aria-label="<?php echo esc_attr( $project['ProjectName'] ); ?>"
-						style="background-image: url('<?php echo esc_url( $first_img['ImageURL'] ); ?>');">
-					</div>
-				<?php else : ?>
-					<img class="pg360-frame-img"
-						src="<?php echo esc_url( $first_img['ImageURL'] ); ?>"
-						alt="<?php echo esc_attr( $project['ProjectName'] ); ?>"
-						draggable="false" />
-				<?php endif; ?>
+				<img class="pg360-frame-img<?php echo $is_panorama ? ' pg360-frame-cover' : ''; ?>"
+					src="<?php echo esc_url( self::pick_source( $frames[0], 1024 ) ); ?>"
+					<?php if ( count( $frames[0]['set'] ) > 1 ) : ?>
+						srcset="<?php echo esc_attr( self::srcset( $frames[0] ) ); ?>"
+						sizes="(max-width: 782px) 100vw, <?php echo esc_attr( (string) $width_pct ); ?>vw"
+					<?php endif; ?>
+					<?php if ( $first_img['Width'] > 0 && $first_img['Height'] > 0 ) : ?>
+						width="<?php echo esc_attr( (string) $first_img['Width'] ); ?>"
+						height="<?php echo esc_attr( (string) $first_img['Height'] ); ?>"
+					<?php endif; ?>
+					alt="<?php echo esc_attr( $project['ProjectName'] ); ?>"
+					decoding="async"
+					draggable="false" />
 
 				<div class="pg360-preloader-bar" aria-hidden="true"><span></span></div>
 
@@ -210,28 +241,28 @@ class Pg360_Renderer {
 					</button>
 				<?php endif; ?>
 
-				<div class="pg360-hotspots-layer" aria-live="polite"></div>
+				<div class="pg360-hotspots-layer"></div>
 			</div>
 
 			<?php if ( ! empty( $project['DisplayControlBtn'] ) ) : ?>
 				<div class="pg360-controls" role="toolbar" aria-label="<?php esc_attr_e( '360° Viewer Controls', 'pg-360-generator' ); ?>">
 					<button type="button" class="pg360-ctrl-btn" data-pg360-action="prev" title="<?php esc_attr_e( 'Previous frame', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Previous frame', 'pg-360-generator' ); ?>">
-						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6" /></svg>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="15 18 9 12 15 6" /></svg>
 					</button>
-					<button type="button" class="pg360-ctrl-btn" data-pg360-action="toggle-play" title="<?php esc_attr_e( 'Play / Pause', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Play / Pause', 'pg-360-generator' ); ?>">
-						<svg class="pg360-icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
-						<svg class="pg360-icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
+					<button type="button" class="pg360-ctrl-btn" data-pg360-action="toggle-play" title="<?php esc_attr_e( 'Play / Pause', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Play / Pause', 'pg-360-generator' ); ?>" aria-pressed="false">
+						<svg class="pg360-icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+						<svg class="pg360-icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" style="display:none"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
 					</button>
 					<?php if ( ! empty( $project['EnableZoom'] ) ) : ?>
-						<button type="button" class="pg360-ctrl-btn" data-pg360-action="zoom" title="<?php esc_attr_e( 'Toggle zoom', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Toggle zoom', 'pg-360-generator' ); ?>">
-							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="11" y1="8" x2="11" y2="14" /><line x1="8" y1="11" x2="14" y2="11" /></svg>
+						<button type="button" class="pg360-ctrl-btn" data-pg360-action="zoom" title="<?php esc_attr_e( 'Toggle zoom', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Toggle zoom', 'pg-360-generator' ); ?>" aria-pressed="false">
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="11" y1="8" x2="11" y2="14" /><line x1="8" y1="11" x2="14" y2="11" /></svg>
 						</button>
 					<?php endif; ?>
 					<button type="button" class="pg360-ctrl-btn" data-pg360-action="fullscreen" title="<?php esc_attr_e( 'Fullscreen', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Fullscreen', 'pg-360-generator' ); ?>">
-						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
 					</button>
 					<button type="button" class="pg360-ctrl-btn" data-pg360-action="next" title="<?php esc_attr_e( 'Next frame', 'pg-360-generator' ); ?>" aria-label="<?php esc_attr_e( 'Next frame', 'pg-360-generator' ); ?>">
-						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6" /></svg>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="9 18 15 12 9 6" /></svg>
 					</button>
 				</div>
 			<?php endif; ?>
@@ -241,10 +272,133 @@ class Pg360_Renderer {
 	}
 
 	/**
+	 * Resolve the viewer mode for a project.
+	 *
+	 * @param array<string,mixed> $project Project data.
+	 * @return string spin|panorama|sphere|still
+	 */
+	public static function resolve_mode( $project ) {
+		$mode = isset( $project['Mode'] ) ? (string) $project['Mode'] : 'auto';
+		if ( in_array( $mode, array( 'spin', 'panorama', 'sphere', 'still' ), true ) ) {
+			return ( 'spin' === $mode && count( $project['images'] ) < 2 ) ? 'still' : $mode;
+		}
+		return 1 === count( $project['images'] ) ? 'panorama' : 'spin';
+	}
+
+	/**
+	 * Responsive sources for each frame.
+	 *
+	 * Uses the sizes WordPress already generated (no extra image size is
+	 * registered, so uploads are not multiplied site-wide). Each frame gets
+	 * `set`: a list of [url, width] pairs, smallest first, ending with the
+	 * original file for zoom.
+	 *
+	 * @param array<int, array<string,mixed>> $images 3.x-shaped image rows.
+	 * @return array<int, array<string,mixed>>
+	 */
+	public static function frame_sources( $images ) {
+		$ids = array_filter( array_map( 'absint', wp_list_pluck( $images, 'AttachmentID' ) ) );
+		if ( $ids ) {
+			update_postmeta_cache( $ids );
+		}
+
+		$wanted = array( 'medium_large', 'large', '1536x1536', '2048x2048' );
+		$frames = array();
+		foreach ( $images as $img ) {
+			$src    = (string) $img['ImageURL'];
+			$width  = (int) $img['Width'];
+			$height = (int) $img['Height'];
+			$set    = array();
+
+			$att_id = (int) $img['AttachmentID'];
+			$meta   = $att_id ? wp_get_attachment_metadata( $att_id ) : false;
+			$sizes  = is_array( $meta ) && ! empty( $meta['sizes'] ) ? $meta['sizes'] : array();
+			$base   = trailingslashit( dirname( $src ) );
+			foreach ( $wanted as $size ) {
+				if ( ! isset( $sizes[ $size ] ) ) {
+					continue;
+				}
+				$w = (int) $sizes[ $size ]['width'];
+				$h = max( 1, (int) $sizes[ $size ]['height'] );
+				// Skip sizes that crop to a different aspect ratio.
+				if ( $width > 0 && $height > 0 && abs( ( $width / $height ) - ( $w / $h ) ) > 0.02 * ( $width / $height ) ) {
+					continue;
+				}
+				if ( $width <= 0 || $w < $width ) {
+					$set[ $w ] = array( esc_url_raw( $base . rawurlencode( (string) $sizes[ $size ]['file'] ) ), $w );
+				}
+			}
+			$set[ max( 1, $width ) + 100000 ] = array( esc_url_raw( $src ), $width );
+			ksort( $set );
+
+			$frames[] = array(
+				'src' => esc_url_raw( $src ),
+				'w'   => $width,
+				'h'   => $height,
+				'set' => array_values( $set ),
+			);
+		}
+		return $frames;
+	}
+
+	/**
+	 * Smallest source at least $target px wide (or the largest one).
+	 *
+	 * @param array<string,mixed> $frame  Frame from frame_sources().
+	 * @param int                 $target Target width in px.
+	 * @return string
+	 */
+	public static function pick_source( $frame, $target ) {
+		foreach ( $frame['set'] as $candidate ) {
+			if ( $candidate[1] >= $target ) {
+				return $candidate[0];
+			}
+		}
+		return $frame['src'];
+	}
+
+	/**
+	 * Srcset attribute value for a frame.
+	 *
+	 * @param array<string,mixed> $frame Frame from frame_sources().
+	 * @return string
+	 */
+	public static function srcset( $frame ) {
+		$parts = array();
+		foreach ( $frame['set'] as $candidate ) {
+			if ( $candidate[1] > 0 ) {
+				$parts[] = $candidate[0] . ' ' . (int) $candidate[1] . 'w';
+			}
+		}
+		return implode( ', ', $parts );
+	}
+
+	/**
+	 * Translated strings used by the viewer script.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function viewer_strings() {
+		return array(
+			'label'           => __( '360° view', 'pg-360-generator' ),
+			'roledescription' => __( '360° viewer', 'pg-360-generator' ),
+			/* translators: 1: current frame number, 2: total number of frames. */
+			'frameOf'         => __( 'Frame %1$d of %2$d', 'pg-360-generator' ),
+			/* translators: 1: current row number, 2: total number of rows. */
+			'rowOf'           => __( 'row %1$d of %2$d', 'pg-360-generator' ),
+			/* translators: %d: zoom level in percent. */
+			'zoom'            => __( 'Zoom %d%%', 'pg-360-generator' ),
+			'viewDetails'     => __( 'View details', 'pg-360-generator' ),
+			'hotspot'         => __( 'Hotspot', 'pg-360-generator' ),
+			'keyboardHelp'    => __( 'Use arrow keys to rotate, plus and minus to zoom, space to play or pause.', 'pg-360-generator' ),
+		);
+	}
+
+	/**
 	 * Build CSS filter string from preset name or custom sliders.
 	 *
-	 * @param string              $preset   Preset key.
-	 * @param array<string, int>  $settings Custom filter settings.
+	 * @param string             $preset   Preset key.
+	 * @param array<string, int> $settings Custom filter settings.
 	 * @return string
 	 */
 	public static function build_filter_css( $preset, $settings ) {

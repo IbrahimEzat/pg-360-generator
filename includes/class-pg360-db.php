@@ -29,6 +29,13 @@ class Pg360_DB {
 	const CACHE_KEY = 'pg360_shortcodes_map';
 
 	/**
+	 * Viewer modes. "auto" = panorama for one image, spin otherwise.
+	 *
+	 * @var array<int, string>
+	 */
+	const MODES = array( 'auto', 'spin', 'panorama', 'sphere', 'still' );
+
+	/**
 	 * Names of the 2.x/3.x custom tables (read only by the migrator and uninstaller).
 	 *
 	 * @return array<string, string>
@@ -321,6 +328,7 @@ class Pg360_DB {
 			'ProjectWidth'      => self::clamp_int( self::get_option( 'pg360_image_width' ), 10, 100 ),
 			'ProjectHeight'     => self::clamp_int( self::get_option( 'pg360_image_height' ), 10, 100 ),
 			'NoOfLayer'         => self::clamp_int( self::get_option( 'pg360_no_of_vertical_layer' ), 1, 20 ),
+			'Mode'              => 'auto',
 			'CursorShape'       => 'grab',
 			'ColorFilter'       => 'default',
 			'FilterSettings'    => self::default_filter_settings(),
@@ -389,7 +397,7 @@ class Pg360_DB {
 		// Apply overrides through the same validation as updates.
 		$allowed_overrides = array_intersect_key(
 			(array) $overrides,
-			array_flip( array( 'NoOfLayer', 'ProjectWidth', 'ProjectHeight', 'CursorShape', 'ColorFilter', 'DisplayControlBtn', 'Speed', 'Preloader', 'Interactive', 'Orientable', 'ClickFree', 'CW', 'Shy', 'wheelable', '360Type', 'DisableRightClick', 'EnableZoom' ) )
+			array_flip( array( 'NoOfLayer', 'Mode', 'ProjectWidth', 'ProjectHeight', 'CursorShape', 'ColorFilter', 'DisplayControlBtn', 'Speed', 'Preloader', 'Interactive', 'Orientable', 'ClickFree', 'CW', 'Shy', 'wheelable', '360Type', 'DisableRightClick', 'EnableZoom' ) )
 		);
 		if ( $allowed_overrides ) {
 			self::update_project( $post_id, $allowed_overrides );
@@ -433,6 +441,11 @@ class Pg360_DB {
 
 		if ( $has( 'NoOfLayer' ) ) {
 			$config['NoOfLayer'] = self::clamp_int( $raw['NoOfLayer'], 1, 20 );
+		}
+
+		if ( $has( 'Mode' ) ) {
+			$mode           = sanitize_key( (string) $raw['Mode'] );
+			$config['Mode'] = in_array( $mode, self::MODES, true ) ? $mode : 'auto';
 		}
 
 		if ( $has( 'CursorShape' ) ) {
@@ -713,6 +726,7 @@ class Pg360_DB {
 			'ProjectHeight'     => self::clamp_int( $config['ProjectHeight'], 10, 100 ),
 			'NoPerLayer'        => max( 1, (int) floor( max( 1, count( $images ) ) / $layers ) ),
 			'NoOfLayer'         => $layers,
+			'Mode'              => in_array( $config['Mode'], self::MODES, true ) ? (string) $config['Mode'] : 'auto',
 			'CursorShape'       => (string) $config['CursorShape'],
 			'ColorFilter'       => (string) $config['ColorFilter'],
 			'FilterSettings'    => $filter_settings,

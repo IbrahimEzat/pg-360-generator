@@ -40,18 +40,22 @@ A flat product photo shows one side. A 360° view lets customers **turn the prod
 
 ## 🚀 Features
 
-### Three viewer modes
+### Five viewer modes
 
 | Mode | What you upload | What visitors get |
 |---|---|---|
 | **360° Spin** | 12–72 photos taken around the object | Drag, swipe, scroll or hover to rotate |
 | **3D Multi-Row** | Several rings of photos at different camera heights | Drag sideways to rotate, up and down to tilt |
 | **Panorama** | One wide stitched image | Smooth, endless horizontal scrolling |
+| **360° Sphere** | One equirectangular (2:1) photo from a 360° camera | Look all around, up and down (WebGL) |
+| **Still image** | One photo | Zoom and clickable hotspots |
 
 ### Viewer
-- ⚡ **Lightweight, dependency-free engine** written in modern JavaScript. No jQuery, no external libraries.
-- 🖐️ **Natural interaction:** pointer and touch drag with momentum, mouse wheel, hover-to-spin, and gyroscope tilt on phones.
-- 🔍 **Zoom & pan** (button or double-click) and **fullscreen**.
+- ⚡ **Lightweight, dependency-free engine** written in modern JavaScript. No jQuery, no external libraries. Frames are drawn on a canvas, so rotation never flickers.
+- 📶 **Fast on any connection:** loads only when the viewer scrolls near, picks the smallest image size that is sharp on the visitor's screen, and fetches frames in a spread-out order so the spin works before everything has arrived. The full-size photo loads only when someone zooms in.
+- 🖐️ **Natural interaction:** pointer and touch drag with momentum, mouse wheel, hover-to-spin, and gyroscope tilt on phones (with the iOS permission prompt).
+- 🔍 **Zoom & pan:** pinch, Ctrl + wheel, double-click or the zoom button, plus **fullscreen**.
+- ♿ **Accessible:** keyboard control (arrows, + / −, Space, F, Esc), screen-reader announcements, visible focus, 44 px touch targets, and hotspots that are real buttons. Auto-rotate respects "reduce motion" and pauses when the viewer is off-screen.
 - ▶️ **Auto-rotate** with adjustable speed, loop or bounce, and reverse direction.
 - 💤 **Click-to-load mode** that defers the download until the visitor asks for it.
 - 🧩 **Only loads where it's used.** Scripts and styles are added only to pages that contain a viewer.
@@ -133,10 +137,21 @@ The viewer exposes a small global API, which is useful for content loaded with A
 window.PG360.initAll(document.querySelector('#quick-view'));
 
 // React to rotation
-document.querySelector('.pg360-wrapper').addEventListener('pg360:frameChange', (e) => {
+const el = document.querySelector('.pg360-wrapper');
+el.addEventListener('pg360:frameChange', (e) => {
   const { frame, row, totalFrames, totalRows } = e.detail;
 });
+
+// Control a viewer
+const viewer = window.PG360.initElement(el);
+viewer.goTo(12);        // frame index (and optional row)
+viewer.play();
+viewer.pause();
+viewer.zoomTo(2);
+viewer.destroy();       // remove listeners, e.g. before removing the element
 ```
+
+Other events: `pg360:ready` (`{ mode, frames }`) and `pg360:zoom` (`{ scale }`).
 </details>
 
 <details>
@@ -185,7 +200,7 @@ Version **4.0** is a ground-up rebuild. The full review and plan are in [`docs/R
 - [x] Projects stored as a WordPress post type, with an automatic, resumable migration from 2.x/3.x
 - [x] Translations through translate.wordpress.org (text domain `pg-360-generator`)
 - [x] Hotspots positioned on the product image, so they stay in place at any size
-- [ ] New viewer engine: responsive image sizes, progressive and lazy loading, pinch zoom, keyboard and screen-reader support, true 360° panoramas
+- [x] New viewer engine: responsive image sizes, progressive and lazy loading, pinch zoom, keyboard and screen-reader support, true 360° panoramas
 - [ ] Redesigned admin: one project editor with a live preview, drag-to-place hotspots, undo
 - [ ] Block with an interactive preview in the editor, and project creation inside the block
 - [ ] WooCommerce product gallery integration

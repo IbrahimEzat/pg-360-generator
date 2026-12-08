@@ -38,9 +38,13 @@ $pg360_projects = Pg360_DB::get_all_projects();
 			<?php foreach ( $pg360_projects as $project ) : ?>
 				<?php
 				$frame_count = count( $project['images'] );
-				$mode_label  = ( 1 === $frame_count )
-					? __( 'Panorama', 'pg-360-generator' )
-					: ( $project['NoOfLayer'] > 1 ? __( '3D Multi-Row', 'pg-360-generator' ) : __( '360° Spin', 'pg-360-generator' ) );
+				$mode_labels = array(
+					'panorama' => __( 'Panorama', 'pg-360-generator' ),
+					'sphere'   => __( '360° Sphere', 'pg-360-generator' ),
+					'still'    => __( 'Still Image', 'pg-360-generator' ),
+					'spin'     => $project['NoOfLayer'] > 1 ? __( '3D Multi-Row', 'pg-360-generator' ) : __( '360° Spin', 'pg-360-generator' ),
+				);
+				$mode_label  = $mode_labels[ Pg360_Renderer::resolve_mode( $project ) ];
 				$modern_sc   = sprintf( '[pg360 id="%d"]', (int) $project['ID'] );
 				$legacy_sc   = sprintf( '[%s]', $project['ShortCode'] );
 				$can_edit    = Pg360_REST::user_can_edit_project( (int) $project['ID'] );
@@ -65,7 +69,16 @@ $pg360_projects = Pg360_DB::get_all_projects();
 					</div>
 
 					<div class="pg360-card-preview">
-						<?php echo Pg360_Renderer::render( $project, array( 'width' => 100, 'is_preview' => true, 'autoplay' => false ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<?php
+						echo Pg360_Renderer::render(
+							$project,
+							array(
+								'width'      => 100,
+								'is_preview' => true,
+								'autoplay'   => false,
+							)
+						); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped 
+						?>
 					</div>
 
 					<div class="pg360-shortcode-box">
@@ -208,6 +221,16 @@ $pg360_projects = Pg360_DB::get_all_projects();
 
 			<div class="pg360-tab-panel" data-panel="behavior">
 				<div class="pg360-field-grid">
+					<label>
+						<span><?php esc_html_e( 'Viewer Mode', 'pg-360-generator' ); ?></span>
+						<select name="Mode" id="edit-Mode">
+							<option value="auto"><?php esc_html_e( 'Automatic (spin, or panorama for one image)', 'pg-360-generator' ); ?></option>
+							<option value="spin"><?php esc_html_e( '360° / 3D Spin', 'pg-360-generator' ); ?></option>
+							<option value="panorama"><?php esc_html_e( 'Flat Panorama (scrolling strip)', 'pg-360-generator' ); ?></option>
+							<option value="sphere"><?php esc_html_e( '360° Sphere (equirectangular photo)', 'pg-360-generator' ); ?></option>
+							<option value="still"><?php esc_html_e( 'Still Image with Hotspots', 'pg-360-generator' ); ?></option>
+						</select>
+					</label>
 					<label>
 						<span><?php esc_html_e( '360° Type', 'pg-360-generator' ); ?></span>
 						<select name="360Type" id="edit-360Type">
