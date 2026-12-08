@@ -1,65 +1,101 @@
 /**
+ * PG 360° Generator - Classic Editor Shortcode Picker
  *
- * @link              http://ProdGraphy.com
- * @since             1.0.0
- * @package           pg360
- *
- * @wordpress-plugin
- * Plugin Name:       360° Generator
- * Plugin URI:        http://prodgraphy.com
- * Version:           1.5.0
- *  This file handle shortcode insertion in wp editor (what inside thickbox)  
+ * @since 3.0.0
  */
+(function () {
+	'use strict';
 
-(function($) {
-    $(function() {
+	const cfg = window.pg360PickerData || {};
 
-        //Cancel Button Function
-        $('#pg360Cancel').click(function() {
-            tb_remove();
-        })
+	document.addEventListener('click', async (e) => {
+		const btn = e.target.closest('#pg360-open-picker');
+		if (!btn) return;
 
-        //Insert Button Function
-        $('#pg360Insert').click(function() {
+		e.preventDefault();
+		let modal = document.getElementById('pg360-picker-modal');
+		if (!modal) {
+			modal = document.createElement('div');
+			modal.id = 'pg360-picker-modal';
+			modal.className = 'pg360-picker-modal';
+			modal.innerHTML = `
+				<div class="pg360-picker-backdrop"></div>
+				<div class="pg360-picker-dialog" role="dialog" aria-modal="true">
+					<div class="pg360-picker-head">
+						<h3></h3>
+						<button type="button" class="pg360-picker-close">&times;</button>
+					</div>
+					<div class="pg360-picker-list" id="pg360-picker-list"></div>
+					<div class="pg360-picker-foot">
+						<button type="button" class="button pg360-picker-close" id="pg360-picker-cancel"></button>
+						<button type="button" class="button button-primary" id="pg360-picker-insert"></button>
+					</div>
+				</div>
+			`;
+			modal.querySelector('.pg360-picker-head h3').textContent = cfg.title || 'Insert 360° View';
+			modal.querySelector('#pg360-picker-cancel').textContent = cfg.cancelText || 'Cancel';
+			modal.querySelector('#pg360-picker-insert').textContent = cfg.insertText || 'Insert Selected';
+			document.body.appendChild(modal);
 
-            var pg360SelectedProject = $('.pg360_insert_chkbx:checked').map(function() {
-                return $(this).val();
-            }).get();
+			modal.querySelectorAll('.pg360-picker-close, .pg360-picker-backdrop').forEach((el) => {
+				el.addEventListener('click', () => {
+					modal.style.display = 'none';
+				});
+			});
 
-            if (pg360SelectedProject == "") {} else {
-                for (var i = 0; i < pg360SelectedProject.length; i++) {
-                    window.parent.send_to_editor('[prodgraphy-' + pg360SelectedProject[i] + ']');
-                }
-                tb_remove();
-            }
-        });
+			modal.querySelector('#pg360-picker-insert').addEventListener('click', () => {
+				const checked = modal.querySelectorAll('input[name="pg360_pick"]:checked');
+				if (checked.length > 0 && typeof window.send_to_editor === 'function') {
+					const tags = Array.from(checked).map((c) => `[pg360 id="${c.value}"]`);
+					window.send_to_editor(tags.join('\n'));
+				}
+				modal.style.display = 'none';
+			});
+		}
 
-        /**
-         * Watermark style in center of image
-         */
-        watermarkArray = $('.pg360_watermark');
-        watermarkFontClass = $('.pg360_watermark font').prop('className');
-        for (let i = 0; i < watermarkArray.length; i++) {
-            // watermarkArray[i].id.prev('div').height;
-            var imgDivId = $('#' + watermarkArray[i].id).prev().prop('id');
-            var imgDivHeight = $('#' + imgDivId).height();
-            var imgDivwidth = $('#' + imgDivId).height();
-            if (watermarkFontClass == 'center') {
-                $('#' + watermarkArray[i].id).css({
-                    'bottom': imgDivHeight / 2,
-                })
-            } else if (watermarkFontClass == 'top') {
-                $('#' + watermarkArray[i].id).css({
-                    'bottom': imgDivHeight,
-                })
+		modal.style.display = 'flex';
+		const listEl = document.getElementById('pg360-picker-list');
+		listEl.textContent = 'Loading…';
 
-            } else if (watermarkFontClass == 'bottom') {
-                $('#' + watermarkArray[i].id).css({
-                    'bottom': '2.5em',
-                })
+		try {
+			const projects = await wp.apiFetch({ path: '/pg360/v1/projects' });
+			if (!Array.isArray(projects) || projects.length === 0) {
+				listEl.textContent = cfg.emptyText || 'No 360° projects found.';
+				return;
+			}
 
-            }
-        }
+			listEl.innerHTML = '';
+			projects.forEach((p) => {
+				const item = document.createElement('label');
+				item.className = 'pg360-picker-item';
 
-    });
-})(jQuery);
+				const chk = document.createElement('input');
+				chk.type = 'checkbox';
+				chk.name = 'pg360_pick';
+				chk.value = String(p.ID);
+				item.appendChild(chk);
+
+				if (p.images && p.images[0] && p.images[0].ImageURL) {
+					const img = document.createElement('img');
+					img.src = p.images[0].ImageURL;
+					img.alt = '';
+					item.appendChild(img);
+				}
+
+				const span = document.createElement('span');
+				const strong = document.createElement('strong');
+				strong.textContent = p.ProjectName || `Project #${p.ID}`;
+				const br = document.createElement('br');
+				const small = document.createElement('small');
+				const count = p.images ? p.images.length : 0;
+				small.textContent = `[pg360 id="${p.ID}"] • ${count} frames`;
+				span.append(strong, br, small);
+				item.appendChild(span);
+
+				listEl.appendChild(item);
+			});
+		} catch (err) {
+			listEl.textContent = err.message || 'Failed to load 360° projects.';
+		}
+	});
+})();

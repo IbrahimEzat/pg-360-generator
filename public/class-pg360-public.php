@@ -1,90 +1,63 @@
 <?php
-
 /**
  * The public-facing functionality of the plugin.
  *
- * @link       www.ProdGraphy.com
  * @since      1.0.0
- *
  * @package    Pg360
  * @subpackage Pg360/public
  */
 
-/**
- * The public-facing functionality of the plugin.
- *
- * Defines the plugin name, version, and two examples hooks for how to
- * enqueue the public-facing stylesheet and JavaScript.
- *
- * @package    Pg360
- * @subpackage Pg360/public
- * @author     Ibrahim Ezzat <Ibrahim.Ezzat@ProdGraphy.com>
- */
+if ( ! defined( 'WPINC' ) ) {
+	die;
+}
+
 class Pg360_Public {
 
 	/**
-	 * The ID of this plugin.
+	 * Plugin slug.
 	 *
-	 * @since    1.0.0
-	 * @access   private
-	 * @var      string       The ID of this plugin.
+	 * @var string
 	 */
 	private $pg360_generator;
 
 	/**
-	 * The version of this plugin.
+	 * Plugin version.
 	 *
-	 * @since    1.0.0
-	 * @access   private
-	 * @var      string    $version    The current version of this plugin.
+	 * @var string
 	 */
 	private $pg360_generator_version;
 
 	/**
-	 * Initialize the class and set its properties.
+	 * Initialize class properties.
 	 *
-	 * @since    1.0.0
-	 * @param      string      The name of the plugin.
-	 * @param      string      The version of this plugin.
+	 * @param string $pg360_generator         Plugin slug.
+	 * @param string $pg360_generator_version Plugin version.
 	 */
 	public function __construct( $pg360_generator, $pg360_generator_version ) {
-
-		$this->pg360_generator = $pg360_generator;
+		$this->pg360_generator         = $pg360_generator;
 		$this->pg360_generator_version = $pg360_generator_version;
-
 	}
 
 	/**
-	 * Register the stylesheets for the public-facing side of the site.
+	 * Register public styles and scripts (enqueued conditionally when a viewer is rendered).
 	 *
-	 * @since    1.1.0
+	 * @since 3.0.0
 	 */
-	public function pg360_enqueue_styles() {
-		
-		wp_enqueue_style( 'dashicons' );
+	public function pg360_register_assets() {
+		wp_register_style(
+			'pg360-public',
+			PG360_PLUGIN_URL . 'public/css/pg360-public.css',
+			array(),
+			$this->pg360_generator_version,
+			'all'
+		);
 
-		wp_enqueue_style( $this->pg360_generator, plugin_dir_url( __FILE__ ) . 'css/pg360-public.css', array('dashicons'), $this->pg360_generator_version, 'all' );
-		
-		
+		wp_register_script(
+			'pg360-viewer',
+			PG360_PLUGIN_URL . 'public/js/pg360-viewer.js',
+			array(),
+			$this->pg360_generator_version,
+			true
+		);
 	}
-
-	/**
-	 * Register the JavaScript for the public-facing side of the site.
-	 *
-	 * @since    1.0.0
-	 */
-	public function pg360_enqueue_scripts() {
-		
-		wp_enqueue_script( $this->pg360_generator, plugin_dir_url(__FILE__). 'js/pg360-public.js' , array( 'jquery' ), $this->pg360_generator_version, true );
-		
-		wp_enqueue_script('jquery191',plugins_url( '/pg-360-generator/admin/js/jquery191.js'), array(),'',false);
-
-		wp_enqueue_script( 'pg360_reel', plugins_url('/pg-360-generator/admin/js/jquery.reel-bundle.js'), array('jquery191','jquery'),'' ,true );
-
-		//Zoom Javascript
-		wp_enqueue_script('pg360_zoom',plugins_url( '/pg-360-generator/admin/js/zoom.js'), array(),'',true);
-		
-	
-	}
-
 }

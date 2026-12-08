@@ -1,269 +1,350 @@
 /**
+ * PG 360° Generator - Public Viewer Styles
+ * Scoped under .pg360-wrapper to prevent theme/WooCommerce collisions.
  *
- * @link              http://ProdGraphy.com
- * @since             1.0.0
- * @package           ProdGraphy
- *
- * @wordpress-plugin
- * Plugin Name:       360° Generator
- * Plugin URI:        http://prodgraphy.com
- * Version:           1.5.0
- * Public style
- * Style 360 in public face 
-*/
-
-
-/**
- * Style 360
+ * @since 3.0.0
  */
 
-.pg360 {
-    float: left;
-    overflow: hidden;
-    font-family: sans-serif;
-    text-decoration: none;
+.pg360-wrapper {
+	position: relative;
+	margin: 1.5rem auto;
+	max-width: 100%;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	user-select: none;
+	-webkit-user-select: none;
+	box-sizing: border-box;
 }
 
-.pg360_pack {
-    display: table;
-    margin: auto;
+.pg360-wrapper *,
+.pg360-wrapper *::before,
+.pg360-wrapper *::after {
+	box-sizing: border-box;
 }
 
-div .reel {
-    display: block;
-    margin-left: auto;
-    margin-right: auto;
+.pg360-stage {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	border-radius: 10px;
+	background: #f8fafc;
+	touch-action: pan-y;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
-
-/**
- * Watermark Style
- */
-
-.pg360_watermark {
-    position: relative;
-    z-index: 10;
-    text-align: center;
-    font-family: sans-serif;
+.pg360-stage.is-grabbing {
+	cursor: grabbing !important;
 }
 
-
-/* 
- * button  
- */
-
-.pg360_control {
-    text-align: center;
-    margin-top: 10px;
-    margin-bottom: 10px;
+.pg360-stage.is-zoomed {
+	cursor: move !important;
 }
 
-.pg360_control_btn {
-    padding: 5px;
-    padding-bottom: 7px;
-    text-decoration: none;
-    margin: 5px;
-    border-radius: 20px;
-    border: none;
+.pg360-frame-img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	filter: var(--pg360-filter, none);
+	transition: transform 0.2s ease-out, opacity 0.25s ease;
+	pointer-events: none;
 }
 
-
-/**
- * On Sale Style
- */
-
-.product {
-    margin: 2%;
-    z-index: 1000;
+.pg360-panorama-layer {
+	width: 100%;
+	height: 100%;
+	min-height: 280px;
+	background-repeat: repeat-x;
+	background-size: auto 100%;
+	background-position: 0 center;
+	filter: var(--pg360-filter, none);
+	transition: transform 0.2s ease-out;
 }
 
-.product-image {
-    margin-bottom: 10px;
-    position: relative;
-    min-height: 250px;
+/* Preloader */
+.pg360-preloader-bar {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 100%;
+	height: var(--pg360-preloader-h, 3px);
+	background: rgba(15, 23, 42, 0.12);
+	z-index: 6;
+	transition: opacity 0.3s ease;
+	pointer-events: none;
 }
 
-.onsale-section {
-    position: absolute;
-    top: -6px;
+.pg360-preloader-bar span {
+	display: block;
+	width: 0%;
+	height: 100%;
+	background: var(--pg360-preloader, #ff4500);
+	transition: width 0.15s ease;
 }
 
-.onsale-section:after {
-    position: absolute;
-    content: '';
-    display: block;
-    width: 0;
-    height: 0;
-    border-left: 50px solid transparent;
-    border-right: 50px solid transparent;
-    z-index: 10;
+/* Rotate Hint */
+.pg360-rotate-hint {
+	position: absolute;
+	left: 50%;
+	bottom: 14px;
+	transform: translateX(-50%);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 7px 14px;
+	border-radius: 999px;
+	font-size: 13px;
+	font-weight: 500;
+	background: var(--pg360-hint-bg, #0f172a);
+	color: var(--pg360-hint-color, #ffffff);
+	opacity: 0.88;
+	pointer-events: none;
+	z-index: 5;
+	transition: opacity 0.25s ease, transform 0.25s ease;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
 
-.onsale {
-    position: relative;
-    display: inline-block;
-    text-align: center;
-    color: #fff;
-    font-size: 14px;
-    line-height: 1;
-    padding: 12px 8px 6px;
-    border-top-right-radius: 8px;
-    width: 84px;
-    text-transform: uppercase;
-    z-index: 10;
+.pg360-rotate-hint.is-hidden {
+	opacity: 0;
+	transform: translateX(-50%) translateY(6px);
 }
 
-.onsale:before,
-.onsale:after {
-    position: absolute;
-    content: '';
-    display: block;
+/* Sale Badge */
+.pg360-sale-badge {
+	position: absolute;
+	top: 14px;
+	z-index: 7;
+	padding: 6px 12px;
+	border-radius: 6px;
+	background: var(--pg360-sale-color, #ef4444);
+	color: #ffffff;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+	pointer-events: none;
 }
 
-.onsale:before {
-    background: #6ec5d5;
-    height: 7px;
-    width: 6px;
-    left: -6px;
-    top: 0;
+.pg360-sale-left {
+	left: 14px;
 }
 
-.onsale::after {
-    background: #96a0a2;
-    height: 7px;
-    width: 8px;
-    border-radius: 8px 8px 0 0;
-    left: -8px;
-    top: 0;
+.pg360-sale-right {
+	right: 14px;
 }
 
-.product img {
-    display: block;
+/* Hover Overlay Text */
+.pg360-hover-overlay {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(15, 23, 42, 0.45);
+	opacity: 0;
+	transition: opacity 0.25s ease;
+	pointer-events: none;
+	z-index: 4;
 }
 
-
-/**
- * OverLay (can use any thing like :Out of Stock)
- */
-
-.overlay_text_layer {
-    transition: .5s ease;
-    opacity: 0;
-    position: absolute;
-    top: 50%;
-    width: 100%;
-    height: auto;
+.pg360-stage:hover .pg360-hover-overlay {
+	opacity: 1;
 }
 
-.overlayDivClass:hover .overlayImgClass {
-    opacity: 0.5;
+.pg360-hover-overlay span {
+	background: rgba(255, 255, 255, 0.92);
+	color: #0f172a;
+	padding: 8px 18px;
+	border-radius: 999px;
+	font-size: 14px;
+	font-weight: 600;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
 }
 
-.overlayDivClass:hover .overlay_text_layer {
-    opacity: 1;
+/* Watermark */
+.pg360-watermark {
+	position: absolute;
+	left: 50%;
+	transform-origin: center center;
+	translate: -50% 0;
+	font-weight: 700;
+	pointer-events: none;
+	z-index: 4;
+	white-space: nowrap;
+	text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
 }
 
-.overlayDivClass:hover .overlay {
-    width: 50px;
-    height: auto;
+.pg360-wm-top {
+	top: 12%;
 }
 
-.overlay_text {
-    background-color: darkgrey;
-    color: black;
-    font-size: 16px;
-    padding-top: 10px;
-    padding-bottom: 10px;
-    text-align: center;
-    border-radius: 60px;
+.pg360-wm-center {
+	top: 50%;
+	translate: -50% -50%;
 }
 
-
-/**
- * 360 Hint
- */
-
-.hint360Class {
-    opacity: 1;
-    display: block;
-    height: auto;
-    backface-visibility: hidden;
+.pg360-wm-bottom {
+	bottom: 12%;
 }
 
-.hint360 {
-    transition: .5s ease;
-    opacity: .7;
-    position: absolute;
-    top: 50%;
-    left: 0;
-    text-align: center;
-    width: 100%;
-    z-index: 10;
+/* Shy Lazy Trigger */
+.pg360-shy-trigger {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	background: rgba(15, 23, 42, 0.55);
+	color: #ffffff;
+	border: none;
+	cursor: pointer;
+	z-index: 9;
+	font-size: 14px;
+	font-weight: 600;
+	backdrop-filter: blur(2px);
+	transition: background 0.2s ease;
 }
 
-.pg360_pack:hover .hint360 {
-    display: none;
+.pg360-shy-trigger:hover {
+	background: rgba(15, 23, 42, 0.7);
 }
 
-.hint_360text {
-    display: table;
-    color: white;
-    font-size: 16px;
-    text-align: center;
-    padding: 16px;
-    border-radius: 15px;
-    margin: auto;
+/* Controls Toolbar */
+.pg360-controls {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 10px;
 }
 
-
-/**
- * Style Annotation Massege
- * Case of latent view
- */
-
-.reel-annotation {
-    display: block;
+.pg360-ctrl-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border-radius: 999px;
+	border: 1px solid rgba(15, 23, 42, 0.12);
+	background: var(--pg360-ctrl-bg, #ffffff);
+	color: var(--pg360-ctrl-color, #1e293b);
+	cursor: pointer;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.pg360_ann_container {
-    opacity: 0.7;
-    padding-left: 10px;
-    padding-right: 10px;
-    padding-bottom: 5px;
-    border-radius: 20px;
-    display: none;
+.pg360-ctrl-btn:hover {
+	transform: translateY(-1px);
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
 }
 
-.pg360_ann_container:hover {
-    cursor: default;
+/* Hotspots */
+.pg360-hotspots-layer {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	z-index: 8;
 }
 
-.pg360_ann_close {
-    position: absolute;
-    top: 0;
-    right: 0;
-    color: rgb(31, 30, 30);
-    border-radius: 20px;
+.pg360-hotspot {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	pointer-events: auto;
 }
 
-.pg360_annotation_text_class {
-    margin-top: 5px;
+.pg360-hotspot-dot {
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	border: 2px solid #ffffff;
+	background: var(--pg360-ann-icon, #ff4500);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+	cursor: pointer;
+	padding: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: transform 0.2s ease;
 }
 
-.pg360_ann_title a {
-    text-decoration: none;
+.pg360-hotspot-dot:hover {
+	transform: scale(1.18);
 }
 
-.pg360_ann_title a {
-    padding-bottom: 0;
-    margin-bottom: 0;
+.pg360-hotspot-card {
+	position: absolute;
+	left: 50%;
+	bottom: calc(100% + 10px);
+	transform: translateX(-50%);
+	min-width: 190px;
+	max-width: 260px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: var(--pg360-ann-bg, #0f172a);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+	display: none;
+	z-index: 20;
+	text-align: left;
 }
 
-.pg360_ann_title h3 {
-    margin-bottom: 0;
-    padding: 2px;
+.pg360-hotspot:hover .pg360-hotspot-card,
+.pg360-hotspot.is-open .pg360-hotspot-card {
+	display: block;
 }
 
-.reel {
-    touch-action: none;
+.pg360-hotspot-title {
+	font-weight: 700;
+	color: var(--pg360-ann-title-color, #ffffff);
+	font-size: var(--pg360-ann-title-size, 14px);
+	margin-bottom: 4px;
+}
+
+.pg360-hotspot-text {
+	color: var(--pg360-ann-text-color, #e2e8f0);
+	font-size: var(--pg360-ann-text-size, 13px);
+	line-height: 1.4;
+}
+
+.pg360-hotspot-link {
+	display: inline-block;
+	margin-top: 6px;
+	font-size: 12px;
+	font-weight: 600;
+	color: #38bdf8;
+	text-decoration: none;
+}
+
+.pg360-hotspot-link:hover {
+	text-decoration: underline;
+}
+
+/* Fullscreen Mode */
+.pg360-wrapper.is-fullscreen,
+.pg360-wrapper.is-fullscreen-fallback {
+	width: 100% !important;
+	height: 100vh !important;
+	margin: 0 !important;
+	padding: 16px;
+	background: #0f172a;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+
+.pg360-wrapper.is-fullscreen-fallback {
+	position: fixed;
+	inset: 0;
+	z-index: 999999;
+}
+
+.pg360-wrapper.is-fullscreen .pg360-stage,
+.pg360-wrapper.is-fullscreen-fallback .pg360-stage {
+	flex: 1;
+	max-height: calc(100vh - 90px);
+	background: #0f172a;
 }

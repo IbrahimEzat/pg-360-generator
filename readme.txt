@@ -1,155 +1,46 @@
-=== 360 Generator ===
+=== 360° Generator ===
 Contributors: ibrahimezzat
-Donate link: http://www.prodgraphy.com
-Tags: 360 generator ,360, 360 spin, responsive imaging, watermark images, dynamic images, image plugin, media library, image editor ,360 eCommerce ,3D imaging,360 product ,360 photography ,responsive ,gallery ,image ,360 photo ,360 picture ,photography ,interactive ,prodgraphy ,pg360 
-Requires at least: 3.3
-Tested up to: 4.9.4
-Stable tag: 4.9.4
-Requires PHP: 5.2
+Tags: 360 generator, 360 spin, 3d product view, panorama, hotspots, gutenberg block
+Requires at least: 6.2
+Tested up to: 7.1.5
+Stable tag: 3.0.0
+Requires PHP: 7.4
 License: GPLv2 or later
-License URI: http://www.gnu.org/licenses/gpl-2.0.html
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Easy way to make interactive 360° from set of photos ,also provides many options like size control , color /light control and filters, custom cursor shape ...etc
-
+Create interactive 360° product spins, multi-row 3D views, and stitched panoramas with hotspots, filters, watermarks, and Gutenberg block support.
 
 == Description ==
 
-"360 Generator" WordPress Plugin Take your business to whole new level of professionalism and increase your site traffic. 
+**360° Generator** (`pg-360-generator`) lets you turn a sequence of photos or a wide panoramic image into a smooth, responsive, zero-dependency interactive 360°/3D experience for e-commerce stores, real estate, tourism, and product showcases.
 
-below video describe how to download, activate and use " 360 Generator " plugin
+= Major Features (v3.0.0) =
 
-[youtube https://www.youtube.com/watch?v=H1GD8laR6ak&t ]
-
-360° Generator Plugin major features:
-
-* No image size limitation.
-* 360 from set of photos or from panorama image.
-* Automatically all of uploaded images available in WordPress media library too.
-* 360 Multi Row (3D) Possibility.
-* Produced 360 fully responsive with mouse click/mouse hover/touch screen.
-* Color / Light Control and filters.
-* e-commerce options over generated 360.
-* overlay with text over generated 360.
-* interact with mouse wheel.
-* Images width / height full control.
-* Cursor shape customization.
-* Gyroscope devices compatible (Mobile-Tablets ...etc).
-* Option Rotation with mouse hover only.
-* Option loading / rotating 360 after click.
-* Option Inverse Rotation Direction to fit with 360 rotations.
-* Option Control Button Play-Pause-Full screen
-* Option Disable Right Click.
-* Option Overlay Text.
-* Customize Your Own Water Mark.
-* Customize Your Own Mouse Hint.
-* Amazing cool color filters (color preset)
-
-see the all available features from [here](www.prodgraphy.com)
-
-Free and paid plan or even customize one are available to fit your business needs with [www.ProdGraphy.com](www.ProdGraphy.com)
-
-= 360° Rotation =
-
-"ProdGraphy 360° Generator" provides amazing 360° rotation in just 2 easy clicks and make you fully control all parameters  also provide the possibility of multi row (3D) view only just from set of photo.
-
-= Add Panorama 360° =
-
-Below video describe how to make panorama 360°
-
-[youtube https://youtu.be/u9FXQEV2agg]
-
-= Add 360° HotSpot =
-
-Below video describe how to add HotSpot inside your 360°
-
-[youtube https://www.youtube.com/watch?v=ZPFhDCFJvzI&t=2s ]
-
-= Available Plans =
-
-Free and paid plan or even customize one are available to fit your business needs with [www.ProdGraphy.com](www.ProdGraphy.com)
-
-* Free Plugin.
-* Premium Plugin.
-* Customize Plan -> we have the flexibility to make your custom plan only contact us to make custom plan fit your business needs .
-
-= Technical Support /Feedback =
-
-we offer not just plugin ,it comes with the technical support.
-also we appreciate issues / suggestion feedback to continuously improve our self or our features . For technical issue reporting or asking for any help you can contact us via :
-
-[360° Generator Support](https://wordpress.org/support/plugin/pg-360-generator)
-also you can chat with us via our website [ProdGraphy.com](http://www.prodgraphy.com)
-Or you can email us <Technical.Support@ProdGraphy.com>
-
+* **Zero-Dependency Modern Viewer:** Smooth pointer drag, momentum inertia, touch gestures, mouse wheel, hover spin, and fullscreen — no legacy jQuery required.
+* **3 Viewer Modes:** Single-row 360° spin, multi-row 3D rotation, and single-image stitched 360° panoramas.
+* **Native Gutenberg Block:** Insert and configure views directly inside the WordPress Block Editor (`360° Generator Viewer`).
+* **Shortcodes (New & Legacy):** Use `[pg360 id="1"]` or keep existing `[prodgraphy-ProjectName]` shortcodes seamlessly.
+* **Interactive HotSpots Studio:** Spin to any frame, click directly on the image to place markers, and attach titles, descriptions, and links.
+* **Live Color Filters & Sliders:** Apply presets or fine-tune brightness, contrast, saturation, grayscale, sepia, and opacity.
+* **E-Commerce Ready:** WooCommerce-safe scoped CSS, customizable sale badges, hover overlays, watermarks, zoom, and optional right-click protection.
+* **Smart Frame Manager:** Drag & drop uploads, WordPress Media Library integration, natural A→Z filename sorting, and frame reordering.
 
 == Installation ==
 
-1. Search for the " 360° Generator " plugin via the Plugins section of your WordPress dashboard.
-1. Install and activate the plugin.
-
-= Manual installation =
-
-1. Instead of the quick installation above, you can [download](https://wordpress.org/plugins/pg-360-generator/) and unzip the plugin to your computer.
-1. Upload the `PG-360-generator` folder to the `/wp-content/plugins/` directory of your WordPress site.
-1. Activate the plugin through the 'Plugins' menu in WordPress.
-
-== Frequently asked questions ==
-
-= How to make interactive 360° ? =
-
-[youtube https://www.youtube.com/watch?v=H1GD8laR6ak&t ]
-
-= Who can benefit from using this plugin ? =
-
-What ever your web application need 360° photo,for example :
-
-1. E-commerce websites .
-2. Tourism websites .
-3. Real estate websites .
-4. Any one looking for responsive 360° .
-
-= Can use the Plugin to organize gallery images =
-
-Yes, of course  ,one of the main advantage using this plugin is you will find all images in WordPress media library as you can apply color filter or make special effect on your photo.
-
-= Image order not right in 360° ? =
-
-You have to order your image files by name before uploading process 
-
-= the Plugin doesn't work for me =
-
-just contact our technical support :
-[360° Generator Support](https://wordpress.org/support/plugin/pg-360-generator)
-also you can chat with us via our website [ProdGraphy.com](http://www.prodgraphy.com)
-Or you can email us <Technical.Support@ProdGraphy.com>
+1. Upload the `pg-360-generator` folder to `/wp-content/plugins/` or install via the WordPress Plugins screen.
+2. Activate the plugin through the **Plugins** menu in WordPress.
+3. Go to **360° Generator → Add New 360°** to upload your photos and create your first viewer.
+4. Embed using the **360° Generator Viewer** block or `[pg360 id="..."]` shortcode.
 
 == Changelog ==
+
+= 3.0.0 =
+* Full modernization for WordPress 6.2–7.1.5 and PHP 7.4–8.5.
+* Replaced legacy jQuery 1.9.1 + jQuery Reel 1.3.0 with a zero-dependency Vanilla ES6 360°/3D/Panorama engine with zoom, inertia, fullscreen, and conditional asset loading.
+* Added native Gutenberg Block (`pg360/viewer`) and REST API (`pg360/v1`).
+* Unlocked and implemented full Settings API, HotSpots Studio, Color Filter sliders, Watermarks, Sale Badges, and Frame Reordering.
+* Fixed all SQL injection, CSRF nonce, capability check, XSS escaping, and WooCommerce CSS collision issues.
+* Maintained backward compatibility with legacy `[prodgraphy-*]` shortcodes and database tables.
+
 = 2.0.1 =
-* Update Help section
-* Bug Fix
-= 2.0.0 =
-* complete help section
-= 1.5.0 =
-* Major modification in user interface
-* Bug fix
-= 1.1.3 =
-* front end css adjust (depending on customer feedback)
-
-= 1.1.2 =
-* image order issue Fix
-
-= 1.1.1 =
-* update help section
-
-= 1.1.0 =
-* fix minor issue
-* update help section
-* update readme.txt file
-
-= 1.0 =
-* The first release of the official PG 360° Generator plugin for WordPress.
-
-== Upgrade notice ==
-
-= 1.0 =
-Start using of the official PG 360° Generator plugin for WordPress.
+* Update Help section and bug fixes.

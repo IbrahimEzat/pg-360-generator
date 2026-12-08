@@ -1,88 +1,239 @@
 <?php
 /**
+ * Admin View: Plugin Global Settings.
  *
- * @link              http://ProdGraphy.com
- * @since             1.0.0
- * @package           pg360
- *
- * @wordpress-plugin
- * Plugin Name:       360° Generator
- * Plugin URI:        http://prodgraphy.com
- * Version:           1.5.0
-*/
-//This file for making settings page(main setting page) 
-$pg360_general_setting='/pg-360-generator/admin/partials/pg360_setting.php';
+ * @since      3.0.0
+ * @package    Pg360
+ * @subpackage Pg360/admin/partials
+ */
 
-$pg360SettingRestore = array(
-	'restore'=> admin_url('admin-ajax.php?action=pg360_restore_default_settings'),
+if ( ! defined( 'WPINC' ) ) {
+	die;
+}
+
+if ( ! current_user_can( 'manage_options' ) ) {
+	wp_die( esc_html__( 'You do not have permission to access these settings.', 'pg360' ) );
+}
+
+$active_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'tab_one';
+$tabs       = array(
+	'tab_one'   => __( 'Default Project Options', 'pg360' ),
+	'tab_two'   => __( 'View & Watermark', 'pg360' ),
+	'tab_three' => __( 'HotSpot Styles', 'pg360' ),
+	'tab_four'  => __( 'E-Commerce & Data', 'pg360' ),
 );
-wp_localize_script('pg360_setting', 'pg360SettingRestore', $pg360SettingRestore);
-
-$pg360_general_setting='/pg-360-generator/admin/partials/pg360_setting.php';// menu slug
-$active_tab = isset( $_GET[ 'tab' ] ) ? $_GET[ 'tab' ] : $pg360_general_setting;  
+if ( ! isset( $tabs[ $active_tab ] ) ) {
+	$active_tab = 'tab_one';
+}
 ?>
-<div class="wrap">
-    <div class="head">
-		<h1><strong>
-			<span style="color:#ff4500">Prod</span>Graphy 360&deg; General Settings
-        </strong></h1>
+<div class="wrap pg360-admin-wrap">
+	<div class="pg360-page-header">
+		<div>
+			<h1><span style="color:#ff4500">PG</span> <?php esc_html_e( '360° Generator Settings', 'pg360' ); ?></h1>
+			<p class="pg360-subtitle"><?php esc_html_e( 'Configure default behavior for new projects and global appearance across your site.', 'pg360' ); ?></p>
+		</div>
 	</div>
-	<?php
-	/**
-	 * Setting page tabs
-	 * WordPress class nav-tab-wrapper do work for you like below
-	 */
-	?>
-	<h2 class="nav-tab-wrapper">  
-		
-		<a href="?page=<?php echo $pg360_general_setting;?>&tab=tab_one" class="nav-tab <?php echo $active_tab == 'tab_one' ? 'nav-tab-active' : ''; ?>">Default Options</a>  
-		
-		<a href="?page=<?php echo $pg360_general_setting;?>&tab=tab_two" class="nav-tab <?php echo $active_tab == 'tab_two' ? 'nav-tab-active' : ''; ?>">View Options</a>  
-		
-		<a href="?page=<?php echo $pg360_general_setting;?>&tab=tab_three" class="nav-tab <?php echo $active_tab == 'tab_three' ? 'nav-tab-active' : ''; ?>">HotSpot Options</a>  
-		
-		<a href="?page=<?php echo $pg360_general_setting;?>&tab=tab_four" class="nav-tab <?php echo $active_tab == 'tab_four' ? 'nav-tab-active' : ''; ?>">Other Options</a>  
 
-	</h2> 
+	<?php settings_errors(); ?>
 
-	<form method="POST" action="options.php" enctype="multipart/form-data" >
-		
-		<?php 
-  
-		/**
-		 * Check Active tab to display appropriate options
-		 */
-		
-		if ($active_tab == 'tab_one'){
+	<nav class="nav-tab-wrapper">
+		<?php foreach ( $tabs as $tab_key => $tab_label ) : ?>
+			<a href="<?php echo esc_url( admin_url( 'admin.php?page=pg360-settings&tab=' . $tab_key ) ); ?>"
+				class="nav-tab <?php echo $active_tab === $tab_key ? 'nav-tab-active' : ''; ?>">
+				<?php echo esc_html( $tab_label ); ?>
+			</a>
+		<?php endforeach; ?>
+	</nav>
 
-			// Default Values
-			settings_fields( 'pg360_default_settings' );
-			do_settings_sections( $pg360_general_setting.'&tab=tab_one' );  //pass slug name of page + tab
+	<form method="post" action="options.php" class="pg360-card pg360-settings-form">
+		<?php if ( 'tab_one' === $active_tab ) : ?>
+			<?php settings_fields( 'pg360_default_settings' ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th><label for="pg360_project_name"><?php esc_html_e( 'Default Project Name', 'pg360' ); ?></label></th>
+					<td><input id="pg360_project_name" name="pg360_project_name" type="text" class="regular-text" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_project_name' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_image_width"><?php esc_html_e( 'Default Width (%)', 'pg360' ); ?></label></th>
+					<td><input id="pg360_image_width" name="pg360_image_width" type="number" min="10" max="100" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_image_width' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_image_height"><?php esc_html_e( 'Default Height Scale (%)', 'pg360' ); ?></label></th>
+					<td><input id="pg360_image_height" name="pg360_image_height" type="number" min="10" max="100" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_image_height' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_rotation_speed"><?php esc_html_e( 'Default Auto-Rotate Speed (0–100)', 'pg360' ); ?></label></th>
+					<td><input id="pg360_rotation_speed" name="pg360_rotation_speed" type="number" min="0" max="100" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_rotation_speed' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_loadingbar_width"><?php esc_html_e( 'Preloader Bar Thickness (px)', 'pg360' ); ?></label></th>
+					<td><input id="pg360_loadingbar_width" name="pg360_loadingbar_width" type="number" min="1" max="10" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_loadingbar_width' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_no_of_vertical_layer"><?php esc_html_e( 'Default Vertical Layers', 'pg360' ); ?></label></th>
+					<td><input id="pg360_no_of_vertical_layer" name="pg360_no_of_vertical_layer" type="number" min="1" max="20" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_no_of_vertical_layer' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_type360"><?php esc_html_e( 'Default 360° Type', 'pg360' ); ?></label></th>
+					<td>
+						<select id="pg360_type360" name="pg360_type360">
+							<option value="loops" <?php selected( Pg360_DB::get_option( 'pg360_type360' ), 'loops' ); ?>><?php esc_html_e( 'Loop 360°', 'pg360' ); ?></option>
+							<option value="non-loop" <?php selected( Pg360_DB::get_option( 'pg360_type360' ), 'non-loop' ); ?>><?php esc_html_e( 'Non-Loop (Bounce)', 'pg360' ); ?></option>
+						</select>
+					</td>
+				</tr>
+				<?php
+				$checkboxes = array(
+					'pg360_interactive'        => __( 'Interactive Drag & Touch', 'pg360' ),
+					'pg360_responsive'         => __( 'Gyroscope Tilt Support', 'pg360' ),
+					'pg360_click_free'         => __( 'Mouse Hover Spin (Click-Free)', 'pg360' ),
+					'pg360_control_button'     => __( 'Display Control Buttons', 'pg360' ),
+					'pg360_enable_zoom'        => __( 'Enable Zoom', 'pg360' ),
+					'pg360_inverse'            => __( 'Inverse Rotation Direction', 'pg360' ),
+					'pg360_wheelable'          => __( 'Interact with Mouse Wheel', 'pg360' ),
+					'pg360_shy'                => __( 'Click to Load (Lazy / Shy Mode)', 'pg360' ),
+					'pg360_DRC'                => __( 'Disable Right-Click Menu', 'pg360' ),
+					'pg360_display_360Hint'    => __( 'Show Rotate Hint Badge', 'pg360' ),
+					'pg360_display_mouse_hint' => __( 'Show Mouse Tooltip Hint', 'pg360' ),
+				);
+				foreach ( $checkboxes as $opt_key => $opt_label ) :
+					?>
+					<tr>
+						<th><?php echo esc_html( $opt_label ); ?></th>
+						<td><input type="checkbox" name="<?php echo esc_attr( $opt_key ); ?>" value="1" <?php checked( Pg360_DB::get_option( $opt_key ), '1' ); ?> /></td>
+					</tr>
+				<?php endforeach; ?>
+				<tr>
+					<th><label for="pg360_360Hint"><?php esc_html_e( 'Rotate Hint Text', 'pg360' ); ?></label></th>
+					<td><input id="pg360_360Hint" name="pg360_360Hint" type="text" class="regular-text" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_360Hint' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_mouse_hint"><?php esc_html_e( 'Mouse Hint Tooltip', 'pg360' ); ?></label></th>
+					<td><input id="pg360_mouse_hint" name="pg360_mouse_hint" type="text" class="regular-text" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_mouse_hint' ) ); ?>" /></td>
+				</tr>
+			</table>
 
-		}else if($active_tab == 'tab_two'){ 
-			// View Setting
-			settings_fields( 'pg360_view_settings' );
-			do_settings_sections( $pg360_general_setting.'&tab=tab_two' );
+		<?php elseif ( 'tab_two' === $active_tab ) : ?>
+			<?php settings_fields( 'pg360_view_settings' ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th><?php esc_html_e( 'Enable Global Watermark', 'pg360' ); ?></th>
+					<td><input type="checkbox" name="pg360_watermark_chkbox" value="1" <?php checked( Pg360_DB::get_option( 'pg360_watermark_chkbox' ), '1' ); ?> /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_watermark"><?php esc_html_e( 'Watermark Text', 'pg360' ); ?></label></th>
+					<td><input id="pg360_watermark" name="pg360_watermark" type="text" class="regular-text" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_watermark' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_watermark_color"><?php esc_html_e( 'Watermark Color', 'pg360' ); ?></label></th>
+					<td><input id="pg360_watermark_color" name="pg360_watermark_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_watermark_color' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_watermark_size"><?php esc_html_e( 'Watermark Size (10–100)', 'pg360' ); ?></label></th>
+					<td><input id="pg360_watermark_size" name="pg360_watermark_size" type="number" min="10" max="100" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_watermark_size' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_watermark_position"><?php esc_html_e( 'Watermark Position', 'pg360' ); ?></label></th>
+					<td>
+						<select id="pg360_watermark_position" name="pg360_watermark_position">
+							<option value="top" <?php selected( Pg360_DB::get_option( 'pg360_watermark_position' ), 'top' ); ?>><?php esc_html_e( 'Top', 'pg360' ); ?></option>
+							<option value="center" <?php selected( Pg360_DB::get_option( 'pg360_watermark_position' ), 'center' ); ?>><?php esc_html_e( 'Center', 'pg360' ); ?></option>
+							<option value="bottom" <?php selected( Pg360_DB::get_option( 'pg360_watermark_position' ), 'bottom' ); ?>><?php esc_html_e( 'Bottom', 'pg360' ); ?></option>
+						</select>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="pg360_watermark_opacity"><?php esc_html_e( 'Watermark Opacity (0.05–1)', 'pg360' ); ?></label></th>
+					<td><input id="pg360_watermark_opacity" name="pg360_watermark_opacity" type="number" min="0.05" max="1" step="0.05" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_watermark_opacity' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_watermark_angle"><?php esc_html_e( 'Watermark Angle (deg)', 'pg360' ); ?></label></th>
+					<td><input id="pg360_watermark_angle" name="pg360_watermark_angle" type="number" min="-180" max="180" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_watermark_angle' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_ctl_btn_color"><?php esc_html_e( 'Control Button Icon Color', 'pg360' ); ?></label></th>
+					<td><input id="pg360_ctl_btn_color" name="pg360_ctl_btn_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_ctl_btn_color' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_ctl_background_color"><?php esc_html_e( 'Control Button Background', 'pg360' ); ?></label></th>
+					<td><input id="pg360_ctl_background_color" name="pg360_ctl_background_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_ctl_background_color' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_preloader_color"><?php esc_html_e( 'Preloader Bar Color', 'pg360' ); ?></label></th>
+					<td><input id="pg360_preloader_color" name="pg360_preloader_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_preloader_color' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_360Hint_color"><?php esc_html_e( 'Rotate Hint Text Color', 'pg360' ); ?></label></th>
+					<td><input id="pg360_360Hint_color" name="pg360_360Hint_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_360Hint_color' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_360Hint_background_color"><?php esc_html_e( 'Rotate Hint Background', 'pg360' ); ?></label></th>
+					<td><input id="pg360_360Hint_background_color" name="pg360_360Hint_background_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_360Hint_background_color' ) ); ?>" /></td>
+				</tr>
+			</table>
 
-		}else if($active_tab == 'tab_three'){
-			settings_fields( 'pg360_ann_settings' );
-			do_settings_sections( $pg360_general_setting.'&tab=tab_four' );
+		<?php elseif ( 'tab_three' === $active_tab ) : ?>
+			<?php settings_fields( 'pg360_ann_settings' ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th><label for="pg360_annotation_icon_color"><?php esc_html_e( 'HotSpot Pin Color', 'pg360' ); ?></label></th>
+					<td><input id="pg360_annotation_icon_color" name="pg360_annotation_icon_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_annotation_icon_color' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_annotation_background_color"><?php esc_html_e( 'HotSpot Card Background', 'pg360' ); ?></label></th>
+					<td><input id="pg360_annotation_background_color" name="pg360_annotation_background_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_annotation_background_color' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_annotation_title_color"><?php esc_html_e( 'HotSpot Title Color', 'pg360' ); ?></label></th>
+					<td><input id="pg360_annotation_title_color" name="pg360_annotation_title_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_annotation_title_color' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_annotation_title_size"><?php esc_html_e( 'HotSpot Title Size (px)', 'pg360' ); ?></label></th>
+					<td><input id="pg360_annotation_title_size" name="pg360_annotation_title_size" type="number" min="10" max="32" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_annotation_title_size' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_annotation_text_color"><?php esc_html_e( 'HotSpot Text Color', 'pg360' ); ?></label></th>
+					<td><input id="pg360_annotation_text_color" name="pg360_annotation_text_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_annotation_text_color' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><label for="pg360_annotation_text_size"><?php esc_html_e( 'HotSpot Text Size (px)', 'pg360' ); ?></label></th>
+					<td><input id="pg360_annotation_text_size" name="pg360_annotation_text_size" type="number" min="10" max="28" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_annotation_text_size' ) ); ?>" /></td>
+				</tr>
+			</table>
 
-		}else if($active_tab == 'tab_four'){			
-			// E-commerce setting
-			settings_fields( 'pg360_commerce_settings' );
-			do_settings_sections( $pg360_general_setting.'&tab=tab_three' );
+		<?php else : ?>
+			<?php settings_fields( 'pg360_commerce_settings' ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th><label for="pg360_sale_align"><?php esc_html_e( 'Sale Badge Alignment', 'pg360' ); ?></label></th>
+					<td>
+						<select id="pg360_sale_align" name="pg360_sale_align">
+							<option value="left" <?php selected( Pg360_DB::get_option( 'pg360_sale_align' ), 'left' ); ?>><?php esc_html_e( 'Left', 'pg360' ); ?></option>
+							<option value="right" <?php selected( Pg360_DB::get_option( 'pg360_sale_align' ), 'right' ); ?>><?php esc_html_e( 'Right', 'pg360' ); ?></option>
+						</select>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="pg360_sale_color"><?php esc_html_e( 'Sale Badge Color', 'pg360' ); ?></label></th>
+					<td><input id="pg360_sale_color" name="pg360_sale_color" class="pg360_color" value="<?php echo esc_attr( Pg360_DB::get_option( 'pg360_sale_color' ) ); ?>" /></td>
+				</tr>
+				<tr>
+					<th><?php esc_html_e( 'Delete Data on Uninstall', 'pg360' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="pg360_delete_data_on_uninstall" value="1" <?php checked( Pg360_DB::get_option( 'pg360_delete_data_on_uninstall' ), '1' ); ?> />
+							<?php esc_html_e( 'Remove all 360° database tables and plugin settings when uninstalling the plugin.', 'pg360' ); ?>
+						</label>
+					</td>
+				</tr>
+			</table>
+		<?php endif; ?>
 
-		}else{
-			settings_fields( 'pg360_default_settings' );
-			do_settings_sections( $pg360_general_setting.'&tab=tab_one' ); 
-
-		}
-
-		// do_settings_sections( $pg360_general_setting.'&tab=tab_one' );  //pass slug name of page
-		echo '<button class="button button-secondary" id="pg360_setting_restore_default" disabled>Restore Default Settings</button>';
-			
-		echo '<button type="submit" name="submit" class="button button-primary" id="submit" value="Save Changes" disabled>Save Changes</button>';
-		?>
+		<div class="pg360-settings-actions">
+			<button type="button" class="button button-secondary" id="pg360_setting_restore_default">
+				<?php esc_html_e( 'Restore All Defaults', 'pg360' ); ?>
+			</button>
+			<?php submit_button( __( 'Save Changes', 'pg360' ), 'primary', 'submit', false ); ?>
+		</div>
 	</form>
 </div>

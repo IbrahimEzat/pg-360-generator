@@ -1,110 +1,127 @@
 <?php
 /**
- * Fired during plugin activation
+ * Fired during plugin activation and schema upgrades.
  *
- * @link       www.ProdGraphy.com
  * @since      1.0.0
- *
  * @package    Pg360
  * @subpackage Pg360/includes
  */
 
-/**
- * Fired during plugin activation.
- *
- * This class defines all code necessary to run during the plugin's activation.
- *
- * @since      1.0.0
- * @package    Pg360
- * @subpackage Pg360/includes
- * @author     Ibrahim Ezzat <Ibrahim.Ezzat@ProdGraphy.com>
- */
+if ( ! defined( 'WPINC' ) ) {
+	die;
+}
+
 class Pg360_Activator {
 
 	/**
-	 * Short Description. (use period)
+	 * Create or upgrade plugin database tables and default options.
 	 *
-	 * Long Description.
-	 *
-	 * @since    1.0.0
+	 * @since 1.0.0
 	 */
 	public static function pg360_activate() {
-		
-		/**
-		 * Define / upgrade Database Version:
-		 * Database current version 1.5.0
-		 */
-		global $pg360_db_version;
-		$pg360_db_version="1.5.0";
-		$installed_db_version = get_option( "pg360_db_version" );
-		
+		self::maybe_upgrade();
+	}
+
+	/**
+	 * Run database schema creation or migration when needed.
+	 *
+	 * @since 3.0.0
+	 */
+	public static function maybe_upgrade() {
+		$installed_db_version = get_option( 'pg360_db_version', '' );
+
+		if ( PG360_DB_VERSION === $installed_db_version ) {
+			return;
+		}
+
 		global $wpdb;
-		$pg360_table1Name = $wpdb->prefix .'pg360_project_details';
-		$pg360_table2Name = $wpdb->prefix .'pg360_images_details';
-		/**
-		 * if Newly install the plugin
-		 * then complete table creation
-		 */
-		if (get_option( "pg360_db_version")==null||get_option( "pg360_db_version")==''){
-			add_option( 'pg360_db_version', $pg360_db_version );
-		}
-		if($installed_db_version !==$pg360_db_version){
-			// Update Database Version
-			update_option( 'pg360_db_version', $pg360_db_version );
-			
-			//check if table 1 exist
-			if($wpdb->get_var("SHOW TABLES LIKE '$pg360_table1Name'") !== $pg360_table1Name) {
-				
-				$pg360_addNew_sql="CREATE TABLE $pg360_table1Name (
-					`ID` int(11) NOT NULL AUTO_INCREMENT,
-					`ProjectName` varchar(15) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
-					`Clone` bit(1) NOT NULL,
-					`ShortCode` varchar(30) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
-					`CreationTime` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-					`ProjectWidth` mediumint(8) NOT NULL,
-					`ProjectHeight` mediumint(8) NOT NULL,
-					`NoPerLayer` tinyint(3) unsigned NOT NULL,
-					`NoOfLayer` tinyint(3) unsigned NOT NULL,
-					`CursorShape` enum('hand','','default','none','alias','col-resize','row-resize') CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
-					`ColorFilter` enum('default','BW','PGfilter1','PGfilter2','PGfilter3','PGfilter4','PGfilter5','PGfilter6') CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
-					`DisplayControlBtn` bit(1) NOT NULL,
-					`Speed` tinyint(3) unsigned NOT NULL,
-					`Preloader` tinyint(3) unsigned NOT NULL,
-					`Interactive` bit(1) NOT NULL,
-					`Orientable` bit(1) NOT NULL,
-					`ClickFree` bit(1) NOT NULL,
-					`CW` bit(1) NOT NULL,
-					`Shy` bit(1) NOT NULL,
-					`wheelable` bit(1) NOT NULL,
-					`360Type` enum('loops','non-loop') CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+		$charset_collate = $wpdb->get_charset_collate();
 
-					PRIMARY KEY (`ID`),
-					UNIQUE KEY `projectName` (`projectName`)
-				) ENGINE=InnoDB DEFAULT CHARSET=utf8";
-				
-				require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );							
-				dbDelta( $pg360_addNew_sql );			
-			}
-			//Create DB Table to store images URI W.R.T Project table  :
-			if($wpdb->get_var("SHOW TABLES LIKE '$pg360_table2Name'") !== $pg360_table2Name) {
-							
-				$pg360_images_sql="CREATE TABLE $pg360_table2Name (
-					`ImageID` int(11) NOT NULL AUTO_INCREMENT,
-					`ProjectID` int(11) NOT NULL,
-					`ImageURL` text CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
-					`Width` mediumint(8) NOT NULL,
-					`Height` mediumint(8) NOT NULL,
-					`UploadTime` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-					PRIMARY KEY (`ImageID`),
-					KEY `pg360Relations` (`projectID`),
-					CONSTRAINT `pg360Relations` 
-					FOREIGN KEY (`projectID`) REFERENCES $pg360_table1Name (`ID`) ON DELETE CASCADE ON UPDATE CASCADE
-				) ENGINE=InnoDB DEFAULT CHARSET=UTF8";
-				
-				require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );							
-				dbDelta( $pg360_images_sql );		
-			}
+		$projects_table    = $wpdb->prefix . 'pg360_project_details';
+		$images_table      = $wpdb->prefix . 'pg360_images_details';
+		$annotations_table = $wpdb->prefix . 'pg360_annotation_details';
 
-		}
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		$sql_projects = "CREATE TABLE {$projects_table} (
+			ID bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			ProjectName varchar(100) NOT NULL,
+			Clone tinyint(1) NOT NULL DEFAULT 0,
+			ShortCode varchar(120) NOT NULL,
+			CreationTime datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			ProjectWidth smallint(5) unsigned NOT NULL DEFAULT 100,
+			ProjectHeight smallint(5) unsigned NOT NULL DEFAULT 100,
+			NoPerLayer smallint(5) unsigned NOT NULL DEFAULT 0,
+			NoOfLayer smallint(5) unsigned NOT NULL DEFAULT 1,
+			CursorShape varchar(30) NOT NULL DEFAULT 'grab',
+			ColorFilter varchar(30) NOT NULL DEFAULT 'default',
+			FilterSettings text NULL,
+			DisplayControlBtn tinyint(1) NOT NULL DEFAULT 1,
+			Speed tinyint(3) unsigned NOT NULL DEFAULT 40,
+			Preloader tinyint(3) unsigned NOT NULL DEFAULT 3,
+			Interactive tinyint(1) NOT NULL DEFAULT 1,
+			Orientable tinyint(1) NOT NULL DEFAULT 1,
+			ClickFree tinyint(1) NOT NULL DEFAULT 0,
+			CW tinyint(1) NOT NULL DEFAULT 0,
+			Shy tinyint(1) NOT NULL DEFAULT 0,
+			wheelable tinyint(1) NOT NULL DEFAULT 1,
+			360Type varchar(20) NOT NULL DEFAULT 'loops',
+			DisableRightClick tinyint(1) NOT NULL DEFAULT 0,
+			DisplayMouseHint tinyint(1) NOT NULL DEFAULT 1,
+			MouseHint varchar(100) NOT NULL DEFAULT '',
+			Display360Hint tinyint(1) NOT NULL DEFAULT 1,
+			360Hint varchar(100) NOT NULL DEFAULT 'Drag to Rotate',
+			saleText varchar(40) NOT NULL DEFAULT '',
+			overlay tinyint(1) NOT NULL DEFAULT 0,
+			overlayText varchar(120) NOT NULL DEFAULT '',
+			EnableZoom tinyint(1) NOT NULL DEFAULT 1,
+			EnableWatermark tinyint(1) NOT NULL DEFAULT 0,
+			WatermarkText varchar(120) NOT NULL DEFAULT '',
+			PRIMARY KEY  (ID),
+			UNIQUE KEY ProjectName (ProjectName),
+			KEY ShortCode (ShortCode)
+		) {$charset_collate};";
+
+		$sql_images = "CREATE TABLE {$images_table} (
+			ImageID bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			ProjectID bigint(20) unsigned NOT NULL,
+			AttachmentID bigint(20) unsigned NOT NULL DEFAULT 0,
+			ImageURL text NOT NULL,
+			Width mediumint(8) unsigned NOT NULL DEFAULT 0,
+			Height mediumint(8) unsigned NOT NULL DEFAULT 0,
+			SortOrder int(11) NOT NULL DEFAULT 0,
+			UploadTime datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (ImageID),
+			KEY ProjectID (ProjectID),
+			KEY SortOrder (SortOrder)
+		) {$charset_collate};";
+
+		$sql_annotations = "CREATE TABLE {$annotations_table} (
+			AnnotationID bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			Project360ID bigint(20) unsigned NOT NULL,
+			AnnotationTitle varchar(120) NOT NULL DEFAULT '',
+			AnnotationText text NULL,
+			AnnotationIcon varchar(40) NOT NULL DEFAULT 'pin',
+			AnnotationUrl text NULL,
+			FrameIndex smallint(5) unsigned NOT NULL DEFAULT 0,
+			RowIndex smallint(5) unsigned NOT NULL DEFAULT 0,
+			PosX decimal(6,2) NOT NULL DEFAULT 50.00,
+			PosY decimal(6,2) NOT NULL DEFAULT 50.00,
+			XoMax smallint(5) unsigned NOT NULL DEFAULT 0,
+			YoMax smallint(5) unsigned NOT NULL DEFAULT 0,
+			XArray text NULL,
+			YArray text NULL,
+			AnnotationView tinyint(1) NOT NULL DEFAULT 0,
+			AnnotationDisplay tinyint(1) NOT NULL DEFAULT 1,
+			PRIMARY KEY  (AnnotationID),
+			KEY Project360ID (Project360ID)
+		) {$charset_collate};";
+
+		dbDelta( $sql_projects );
+		dbDelta( $sql_images );
+		dbDelta( $sql_annotations );
+
+		update_option( 'pg360_db_version', PG360_DB_VERSION );
+		delete_transient( 'pg360_shortcodes_map' );
 	}
 }

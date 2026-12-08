@@ -1,36 +1,24 @@
 /**
+ * PG 360° Generator - Settings Page Scripts
  *
- * @link              http://ProdGraphy.com
- * @since             1.0.0
- * @package           pg360
- *
- * @wordpress-plugin
- * Plugin Name:       360° Generator
- * Plugin URI:        http://prodgraphy.com
- * Version:           1.5.0
- * Setting page color picker and restore default
+ * @since 3.0.0
  */
+jQuery(document).ready(function ($) {
+	$('.pg360_color').wpColorPicker();
 
-jQuery(document).ready(function($) {
-
-    /**
-     * Color Picker for setting page
-     */
-    $('.pg360_color').wpColorPicker();
-
-    /**
-     * Restore Deafult setting in setting page 
-     * delete all related options
-     */
-    $('#pg360_setting_restore_default').on('click', function() {
-
-        if (window.confirm('Are you Sure ?! you gonna loose all your setting customization') == true) {
-
-            $.ajax({
-                action: 'pg360_restore_default_settings',
-                url: pg360SettingRestore.restore,
-                type: 'post',
-            })
-        }
-    })
+	$('#pg360_setting_restore_default').on('click', async function (e) {
+		e.preventDefault();
+		if (!window.confirm('Restore all 360° Generator settings to their factory defaults?')) {
+			return;
+		}
+		try {
+			await wp.apiFetch({
+				path: '/pg360/v1/settings/restore',
+				method: 'POST',
+			});
+			window.location.reload();
+		} catch (err) {
+			window.alert(err.message || 'Could not restore defaults.');
+		}
+	});
 });
