@@ -1,6 +1,6 @@
 {
 	"name": "pg-360-generator",
-	"version": "4.0.0",
+	"version": "4.0.1",
 	"private": true,
 	"description": "360° Generator admin app (React, @wordpress/components).",
 	"license": "GPL-2.0-or-later",

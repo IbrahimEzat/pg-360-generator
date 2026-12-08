@@ -3,7 +3,7 @@ Contributors: ibrahimezzat
 Tags: 360 product view, 360 spin, 3d product view, panorama, woocommerce
 Requires at least: 6.7
 Tested up to: 7.1
-Stable tag: 4.0.0
+Stable tag: 4.0.1
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -159,6 +159,9 @@ Ask in the [support forum](https://wordpress.org/support/plugin/pg-360-generator
 
 == Changelog ==
 
+= 4.0.1 =
+* New: Refreshed logo. The admin menu icon now follows your admin colour scheme, and the 360° Views and Settings screens show the logo in their header.
+
 = 4.0.0 =
 A ground-up rebuild. Your 3.x projects, hotspots, settings, blocks and shortcodes are carried over automatically.
 
@@ -198,6 +201,9 @@ A ground-up rebuild. Your 3.x projects, hotspots, settings, blocks and shortcode
 * Updated the Help section and fixed bugs.
 
 == Upgrade Notice ==
+
+= 4.0.1 =
+Refreshed logo and admin menu icon. No changes to your 360° views.
 
 = 4.0.0 =
 Major update: new editor, block and WooCommerce integration. Requires WordPress 6.7 and PHP 8.1. Projects are migrated automatically and nothing is deleted. Back up your site before updating, as with any major update.

@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "pg360/viewer",
-	"version": "4.0.0",
+	"version": "4.0.1",
 	"title": "360° View",
 	"category": "media",
 	"description": "An interactive 360° product spin, multi-row 3D view, or panorama.",
